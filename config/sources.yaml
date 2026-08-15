@@ -1,0 +1,68 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+policies:
+  prefer_highest_tier: true
+  allow_stale_value_fallback: false
+  on_all_fail: MARK_PENDING
+  t4_in_scoring: false
+
+routes:
+  cn_current_price:
+    primary: {source: mootdx, tier: T3}
+    fallback: []
+    on_all_fail: MARK_PENDING
+  cn_daily_bars:
+    primary: {source: akshare_sina, tier: T3}
+    fallback: [{source: mootdx, tier: T3}]
+    on_all_fail: MARK_PENDING
+    storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
+  cn_financial_statements:
+    primary: {source: cninfo_or_exchange, tier: T1}
+    fallback: [{source: akshare, tier: T3}]
+    on_all_fail: MARK_PENDING
+  hk_current_price:
+    primary: {source: yahoo_chart, tier: T3}
+    fallback: []
+    on_all_fail: MARK_PENDING
+  hk_daily_bars:
+    primary: {source: yahoo_chart, tier: T3}
+    fallback: [{source: akshare_sina_hk, tier: T3}]
+    on_all_fail: MARK_PENDING
+    storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
+  hk_financial_statements:
+    primary: {source: hkexnews, tier: T1}
+    fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}]
+    on_all_fail: MARK_PENDING
+  us_current_price:
+    primary: {source: yahoo_chart, tier: T3}
+    fallback: []
+    on_all_fail: MARK_PENDING
+  us_daily_bars:
+    primary: {source: yahoo_chart, tier: T3}
+    fallback: []
+    on_all_fail: MARK_PENDING
+    storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
+  us_financial_statements:
+    primary: {source: sec_edgar, tier: T1}
+    fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}]
+    on_all_fail: MARK_PENDING
+  us_earnings_calendar:
+    primary: {source: company_ir, tier: T2}
+    fallback: [{source: finnhub, tier: T3}]
+    on_all_fail: MARK_PENDING
+  us_eps_actual_vs_estimate:
+    primary: {source: company_disclosure, tier: T2}
+    fallback: [{source: finnhub, tier: T3}]
+    on_all_fail: MARK_PENDING
+
+blocked_sources:
+  yahoo_info:
+    status: BLOCKED
+    markets: [HK, US]
+    fields: [company_profile, valuation_snapshot]
+  yahoo_heavy_earnings_calendar_estimates:
+    status: BLOCKED
+    markets: [HK, US]
+    fields: [earnings, calendar, estimates]

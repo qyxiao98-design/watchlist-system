@@ -1,0 +1,12 @@
+schema_version: "1.0"
+template_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+status: skeleton
+
+rules:
+  thresholds_from_config_only: true
+  missing_values: null
+  t4_allowed_in_calculation: false
+  point_in_time_required: true
+
+factors: []

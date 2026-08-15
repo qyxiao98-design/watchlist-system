@@ -1,0 +1,17 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+issuers:
+  NVO:
+    company: Novo Nordisk
+    ir_calendar_url: https://www.novonordisk.com/investors/financial-calendar.html/1000
+    tier: T2
+  STM:
+    company: STMicroelectronics
+    ir_calendar_url: https://investors.st.com/events-and-presentations
+    tier: T2
+  UMC:
+    company: United Microelectronics Corporation
+    ir_calendar_url: https://www.umc.com/en/IR_Event/ir_events
+    tier: T2

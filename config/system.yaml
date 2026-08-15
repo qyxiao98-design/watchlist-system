@@ -1,0 +1,49 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+application:
+  name: watchlist-system
+  timezone_env: APP_TIMEZONE
+  default_timezone: America/New_York
+  produces_investment_advice: false
+
+persistence:
+  warehouse:
+    engine: parquet_duckdb
+    path_env: WAREHOUSE_PATH
+  business:
+    engine: sqlite
+    path_env: BUSINESS_DB_PATH
+    journal_mode: WAL
+    decision_records: append_only
+
+services:
+  api: fastapi
+  web: react_vite_pwa
+  scheduler: launchd
+  external_access: cloudflare_tunnel
+  container_boundary:
+    data_service: docker
+    web_service: docker
+
+ai:
+  provider_env: LLM_PROVIDER
+  allowed_providers:
+    - anthropic
+    - openai
+  allowed_roles:
+    - read
+    - extract
+    - summarize_as_draft
+  forbidden_roles:
+    - calculate_financial_values
+    - create_target_prices
+    - make_investment_decisions
+    - execute_trades
+
+reports:
+  gate_output_root: docs/gates
+  formats:
+    - json
+    - markdown

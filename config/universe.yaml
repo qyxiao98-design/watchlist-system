@@ -1,0 +1,17 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+membership:
+  source: human_approved_import
+  additions_require: GATE-0
+  removals_require_preview: true
+  removals_require_human: true
+  retain_history_after_removal: true
+
+normalization:
+  preserve_source_value: true
+  canonical_markets: [CN, HK, US]
+  canonical_asset_types: [STOCK, ETF, INDEX, FUTURES]
+  duplicate_policy: merge_with_diagnostic
+  invalid_symbol_status: SYMBOL_INVALID

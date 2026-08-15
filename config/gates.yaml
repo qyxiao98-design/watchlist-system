@@ -1,0 +1,54 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+gates:
+  GATE-0:
+    name: universe_gate
+    version: "1.0"
+    location: L0_to_L1
+    on_failure: BLOCK
+    requires_human: true
+    checks: []
+  GATE-1:
+    name: fact_gate
+    version: "1.0"
+    location: L1_to_L2
+    on_failure: DEGRADE
+    requires_human: false
+    checks: []
+  GATE-2:
+    name: methodology_gate
+    version: "1.0"
+    location: L2_internal
+    on_failure: BLOCK
+    requires_human: true
+    checks: []
+  GATE-3:
+    name: scoring_gate
+    version: "1.0"
+    location: L3_to_L4
+    on_failure: DEGRADE
+    requires_human: false
+    checks: []
+  GATE-4:
+    name: assumption_gate
+    version: "1.0"
+    location: L4_valuation
+    on_failure: BLOCK
+    requires_human: true
+    checks: []
+  GATE-5:
+    name: decision_gate
+    version: "1.0"
+    location: L5
+    on_failure: BLOCK
+    requires_human: true
+    checks: []
+  GATE-6:
+    name: code_gate
+    version: "1.0"
+    location: each_delivery
+    on_failure: BLOCK
+    requires_human: true
+    checks: []

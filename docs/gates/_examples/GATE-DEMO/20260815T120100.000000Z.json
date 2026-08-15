@@ -1,0 +1,60 @@
+{
+  "gate_id": "GATE-DEMO",
+  "gate_version": "1.0",
+  "executed_at": "2026-08-15T12:00:00+00:00",
+  "input_summary": {
+    "item_count": 1,
+    "sources": [
+      "synthetic_public_fixture"
+    ],
+    "time_range": {
+      "start": "2026-08-15",
+      "end": "2026-08-15"
+    }
+  },
+  "contract": {
+    "fields": [
+      {
+        "name": "ticker",
+        "expected_types": [
+          "str"
+        ],
+        "required": true,
+        "allow_none": false
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "contract.ticker",
+      "passed": true,
+      "detail": "field ticker satisfied for 1 item(s)",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "demo.provenance_present",
+      "passed": false,
+      "detail": "Synthetic failure used to demonstrate a non-empty FLAG report.",
+      "matched_items": [
+        "DEMO"
+      ],
+      "failure_class": "DATA_UNAVAILABLE"
+    }
+  ],
+  "failure_counts": {
+    "DATA_AVAILABLE": 0,
+    "RATE_LIMITED": 0,
+    "DATA_UNAVAILABLE": 1,
+    "BLOCKED": 0,
+    "SYMBOL_INVALID": 0,
+    "NOT_TESTED": 0
+  },
+  "checks_passed": false,
+  "configured_failure_action": "FLAG",
+  "action_taken": "FLAG",
+  "requires_human": false,
+  "awaiting_human": false,
+  "confirmed_by": null,
+  "may_proceed": true
+}

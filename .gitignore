@@ -1,0 +1,43 @@
+# Credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Data warehouse and runtime artifacts
+data/
+results/
+logs/
+*.parquet
+*.duckdb
+*.db
+*.sqlite3
+
+# Personal financial data
+uploads/
+portfolios/
+*.xlsx
+
+# Caches and generated files
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.playwright-cli/
+.ruff_cache/
+.venv/
+node_modules/
+dist/
+.DS_Store
+docs/gates/GATE-*/
+
+# Local prototype and phase-0 evidence remain on this machine only.
+/backend/
+/frontend/
+/phase0_zero_cost/
+/examples/
+/launchd/
+/output/
+/run.sh
+/{backend*/

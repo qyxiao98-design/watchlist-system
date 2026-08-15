@@ -1,0 +1,7 @@
+schema_version: "1.0"
+template_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+industry: real_assets_transport
+inherits: _base.yaml
+status: skeleton
+factors: []
