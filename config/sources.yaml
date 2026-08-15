@@ -1,6 +1,12 @@
 schema_version: "1.0"
-config_version: "2026-08-15.1"
+config_version: "2026-08-15.2"
 effective_date: "2026-08-15"
+
+# Stage 0 fallback evidence verified on 2026-08-15:
+# - akshare_sina_us: 6/6 US symbols succeeded.
+# - akshare_sina_hk: 7/7 HK symbols succeeded.
+# - mootdx: 26/26 A-share symbols succeeded; akshare_sina is the established
+#   A-share Sina route and remains the configured current-price fallback.
 
 policies:
   prefer_highest_tier: true
@@ -11,7 +17,7 @@ policies:
 routes:
   cn_current_price:
     primary: {source: mootdx, tier: T3}
-    fallback: []
+    fallback: [{source: akshare_sina, tier: T3}]
     on_all_fail: MARK_PENDING
   cn_daily_bars:
     primary: {source: akshare_sina, tier: T3}
@@ -24,7 +30,7 @@ routes:
     on_all_fail: MARK_PENDING
   hk_current_price:
     primary: {source: yahoo_chart, tier: T3}
-    fallback: []
+    fallback: [{source: akshare_sina_hk, tier: T3}]
     on_all_fail: MARK_PENDING
   hk_daily_bars:
     primary: {source: yahoo_chart, tier: T3}
@@ -37,11 +43,11 @@ routes:
     on_all_fail: MARK_PENDING
   us_current_price:
     primary: {source: yahoo_chart, tier: T3}
-    fallback: []
+    fallback: [{source: akshare_sina_us, tier: T3}]
     on_all_fail: MARK_PENDING
   us_daily_bars:
     primary: {source: yahoo_chart, tier: T3}
-    fallback: []
+    fallback: [{source: akshare_sina_us, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
   us_financial_statements:

@@ -1,0 +1,104 @@
+{
+  "report_id": "GATE-6-20260815T115630.065788Z-761df659b2ac",
+  "gate_id": "GATE-6",
+  "gate_version": "1.1",
+  "executed_at": "2026-08-15T11:56:30.065788+00:00",
+  "input_summary": {
+    "item_count": 1,
+    "sources": [
+      "local_code_gate"
+    ],
+    "time_range": {
+      "start": null,
+      "end": null
+    }
+  },
+  "contract": {
+    "fields": [
+      {
+        "name": "artifact",
+        "expected_types": [
+          "str"
+        ],
+        "required": true,
+        "allow_none": false
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "contract.artifact",
+      "passed": true,
+      "detail": "field artifact satisfied for 1 item(s)",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R1.factor_templates",
+      "passed": true,
+      "detail": "10 holdings-derived templates verified; T2/T10 subprofiles and disabled_factors slots present.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R2.two_phase_confirmation",
+      "passed": true,
+      "detail": "run and confirm are separated; persisted-report, immutability, and duplicate-rejection tests passed.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R3.market_fallbacks",
+      "passed": true,
+      "detail": "All four required market routes include Stage 0 verified fallbacks and dated evidence.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R4.check_error",
+      "passed": true,
+      "detail": "Checker implementation failures are classified as CHECK_ERROR.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R5.report_readability",
+      "passed": true,
+      "detail": "Reports show passed/total separately and omit DATA_AVAILABLE from failure counts.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R6.gate6_tracking",
+      "passed": true,
+      "detail": "GATE-6 reports are trackable while GATE-0 through GATE-5 remain ignored.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    },
+    {
+      "name": "R7.deviation_disclosure",
+      "passed": true,
+      "detail": "The original taxonomy substitution and all R2 implementation choices are explicitly disclosed.",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE"
+    }
+  ],
+  "failure_counts": {
+    "RATE_LIMITED": 0,
+    "DATA_UNAVAILABLE": 0,
+    "BLOCKED": 0,
+    "SYMBOL_INVALID": 0,
+    "NOT_TESTED": 0,
+    "CHECK_ERROR": 0
+  },
+  "checks_passed": true,
+  "passed_checks": 8,
+  "total_checks": 8,
+  "configured_failure_action": "BLOCK",
+  "action_taken": "BLOCK",
+  "requires_human": true,
+  "awaiting_human": true,
+  "confirmed_by": null,
+  "confirmed_at": null,
+  "may_proceed": false
+}

@@ -1,0 +1,21 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T2
+industry: 生物科技与制药
+industry_key: biotech_pharma
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []
+subprofiles:
+  T2A_biotech_preprofit:
+    name: 未盈利生物科技
+    status: skeleton
+    factors: []
+    disabled_factors: []
+  T2B_pharma_profitable:
+    name: 已盈利制药
+    status: skeleton
+    factors: []
+    disabled_factors: []

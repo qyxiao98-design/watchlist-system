@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
+from uuid import uuid4
 
 from src.core.failure import FailureClass
 from src.core.value import Value
@@ -67,6 +69,16 @@ class CheckResult:
             "failure_class": self.failure_class.value,
         }
 
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> CheckResult:
+        return cls(
+            name=str(payload["name"]),
+            passed=bool(payload["passed"]),
+            detail=str(payload["detail"]),
+            matched_items=tuple(str(item) for item in payload.get("matched_items", ())),
+            failure_class=FailureClass(str(payload["failure_class"])),
+        )
+
 
 CheckEvaluator = Callable[[Sequence[Mapping[str, Any]]], CheckResult]
 
@@ -88,17 +100,17 @@ class GateCheck:
     def evaluate(self, items: Sequence[Mapping[str, Any]]) -> CheckResult:
         try:
             result = self.evaluator(items)
+            if not isinstance(result, CheckResult):
+                raise TypeError(f"gate check {self.name} must return CheckResult")
+            if result.name != self.name:
+                raise ValueError(f"gate check returned name {result.name!r}; expected {self.name!r}")
         except Exception as exc:
             return CheckResult(
                 name=self.name,
                 passed=False,
                 detail=f"evaluator raised {type(exc).__name__}: {exc}",
-                failure_class=FailureClass.DATA_UNAVAILABLE,
+                failure_class=FailureClass.CHECK_ERROR,
             )
-        if not isinstance(result, CheckResult):
-            raise TypeError(f"gate check {self.name} must return CheckResult")
-        if result.name != self.name:
-            raise ValueError(f"gate check returned name {result.name!r}; expected {self.name!r}")
         return result
 
 
@@ -166,6 +178,7 @@ class GateContract:
 class GateResult:
     """Immutable audit result produced every time a gate runs."""
 
+    report_id: str
     gate_id: str
     gate_version: str
     executed_at: datetime
@@ -177,7 +190,18 @@ class GateResult:
     requires_human: bool
     awaiting_human: bool
     confirmed_by: str | None
+    confirmed_at: datetime | None
     may_proceed: bool
+
+    def __post_init__(self) -> None:
+        if not self.report_id.strip() or not self.gate_id.strip() or not self.gate_version.strip():
+            raise ValueError("report_id, gate_id, and gate_version are required")
+        if self.executed_at.tzinfo is None:
+            raise ValueError("executed_at must be timezone-aware")
+        if (self.confirmed_by is None) != (self.confirmed_at is None):
+            raise ValueError("confirmed_by and confirmed_at must be set together")
+        if self.confirmed_at is not None and self.confirmed_at.tzinfo is None:
+            raise ValueError("confirmed_at must be timezone-aware")
 
     @property
     def checks_passed(self) -> bool:
@@ -186,10 +210,23 @@ class GateResult:
     @property
     def failure_counts(self) -> dict[str, int]:
         counts = Counter(item.failure_class.value for item in self.checks if not item.passed)
-        return {item.value: counts.get(item.value, 0) for item in FailureClass}
+        return {
+            item.value: counts.get(item.value, 0)
+            for item in FailureClass
+            if item is not FailureClass.DATA_AVAILABLE
+        }
+
+    @property
+    def passed_checks(self) -> int:
+        return sum(item.passed for item in self.checks)
+
+    @property
+    def total_checks(self) -> int:
+        return len(self.checks)
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "report_id": self.report_id,
             "gate_id": self.gate_id,
             "gate_version": self.gate_version,
             "executed_at": self.executed_at.isoformat(),
@@ -198,13 +235,40 @@ class GateResult:
             "checks": [item.to_dict() for item in self.checks],
             "failure_counts": self.failure_counts,
             "checks_passed": self.checks_passed,
+            "passed_checks": self.passed_checks,
+            "total_checks": self.total_checks,
             "configured_failure_action": self.configured_failure_action.value,
             "action_taken": self.action_taken.value if self.action_taken else None,
             "requires_human": self.requires_human,
             "awaiting_human": self.awaiting_human,
             "confirmed_by": self.confirmed_by,
+            "confirmed_at": self.confirmed_at.isoformat() if self.confirmed_at else None,
             "may_proceed": self.may_proceed,
         }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> GateResult:
+        confirmed_at = payload.get("confirmed_at")
+        return cls(
+            report_id=str(payload["report_id"]),
+            gate_id=str(payload["gate_id"]),
+            gate_version=str(payload["gate_version"]),
+            executed_at=datetime.fromisoformat(str(payload["executed_at"])),
+            input_summary=dict(payload["input_summary"]),
+            contract=dict(payload["contract"]),
+            checks=tuple(CheckResult.from_dict(item) for item in payload["checks"]),
+            configured_failure_action=GateAction(str(payload["configured_failure_action"])),
+            action_taken=(
+                GateAction(str(payload["action_taken"]))
+                if payload.get("action_taken") is not None
+                else None
+            ),
+            requires_human=bool(payload["requires_human"]),
+            awaiting_human=bool(payload["awaiting_human"]),
+            confirmed_by=(str(payload["confirmed_by"]) if payload.get("confirmed_by") else None),
+            confirmed_at=datetime.fromisoformat(str(confirmed_at)) if confirmed_at else None,
+            may_proceed=bool(payload["may_proceed"]),
+        )
 
 
 @dataclass(slots=True)
@@ -217,39 +281,44 @@ class Gate:
     checks: tuple[GateCheck, ...]
     on_failure: GateAction
     requires_human: bool
+    report_root: Path | str = Path("docs/gates")
 
     def __post_init__(self) -> None:
         if not self.gate_id.strip() or not self.version.strip():
             raise ValueError("gate_id and version are required")
+        if Path(self.gate_id).name != self.gate_id:
+            raise ValueError("gate_id must be a single safe path segment")
         names = [item.name for item in self.checks]
         if not self.checks or len(names) != len(set(names)):
             raise ValueError("gate requires uniquely named checks")
+        self.report_root = Path(self.report_root)
 
     def run(
         self,
         items: Sequence[Mapping[str, Any]],
         *,
-        confirmed_by: str | None = None,
         executed_at: datetime | None = None,
     ) -> GateResult:
         if isinstance(items, (str, bytes)) or not isinstance(items, Sequence):
             raise TypeError("gate input must be a sequence of mappings")
         if any(not isinstance(item, Mapping) for item in items):
             raise TypeError("each gate input item must be a mapping")
-        if confirmed_by is not None and not confirmed_by.strip():
-            raise ValueError("confirmed_by must be non-empty when provided")
+        execution_time = executed_at or datetime.now(timezone.utc)
+        if execution_time.tzinfo is None:
+            raise ValueError("executed_at must be timezone-aware")
 
         contract_results = self.contract.validate(items)
         check_results = [item.evaluate(items) for item in self.checks]
         results = tuple(contract_results + check_results)
         failed = any(not item.passed for item in results)
-        awaiting_human = self.requires_human and confirmed_by is None
+        awaiting_human = self.requires_human
         action_taken = self.on_failure if failed else GateAction.BLOCK if awaiting_human else None
         may_proceed = not awaiting_human and (not failed or self.on_failure is not GateAction.BLOCK)
-        return GateResult(
+        result = GateResult(
+            report_id=_new_report_id(self.gate_id, execution_time),
             gate_id=self.gate_id,
             gate_version=self.version,
-            executed_at=executed_at or datetime.now(timezone.utc),
+            executed_at=execution_time,
             input_summary=_summarize_input(items),
             contract=self.contract.to_dict(),
             checks=results,
@@ -257,9 +326,57 @@ class Gate:
             action_taken=action_taken,
             requires_human=self.requires_human,
             awaiting_human=awaiting_human,
-            confirmed_by=confirmed_by,
+            confirmed_by=None,
+            confirmed_at=None,
             may_proceed=may_proceed,
         )
+        from src.gates.report import GateReportWriter
+
+        GateReportWriter(self.report_root).write(result)
+        return result
+
+    def confirm(
+        self,
+        report_id: str,
+        *,
+        confirmed_by: str,
+        confirmed_at: datetime,
+    ) -> GateResult:
+        """Confirm an existing immutable report and append a separate audit record."""
+
+        if not report_id.strip():
+            raise ValueError("report_id is required")
+        if Path(report_id).name != report_id:
+            raise ValueError("report_id must be a single safe path segment")
+        if not confirmed_by.strip():
+            raise ValueError("confirmed_by is required")
+        if confirmed_at.tzinfo is None:
+            raise ValueError("confirmed_at must be timezone-aware")
+
+        from src.gates.report import GateReportWriter
+
+        writer = GateReportWriter(self.report_root)
+        original = writer.load(self.gate_id, report_id)
+        if not original.requires_human:
+            raise ValueError("this report does not require human confirmation")
+        if confirmed_at < original.executed_at:
+            raise ValueError("confirmed_at cannot precede report execution")
+        if writer.confirmation_exists(self.gate_id, report_id):
+            raise FileExistsError(f"report {report_id} has already been confirmed")
+
+        failed = not original.checks_passed
+        confirmed = replace(
+            original,
+            action_taken=original.configured_failure_action if failed else None,
+            awaiting_human=False,
+            confirmed_by=confirmed_by,
+            confirmed_at=confirmed_at,
+            may_proceed=(
+                not failed or original.configured_failure_action is not GateAction.BLOCK
+            ),
+        )
+        writer.write_confirmation(original, confirmed)
+        return confirmed
 
 
 def _summarize_input(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -284,3 +401,8 @@ def _summarize_input(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "end": max(dates).isoformat() if dates else None,
         },
     }
+
+
+def _new_report_id(gate_id: str, executed_at: datetime) -> str:
+    stamp = executed_at.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    return f"{gate_id}-{stamp}-{uuid4().hex[:12]}"

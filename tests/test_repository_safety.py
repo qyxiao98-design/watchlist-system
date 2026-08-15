@@ -22,3 +22,10 @@ def test_guard_rejects_data_extensions():
 def test_env_example_with_empty_placeholders_is_allowed():
     content = Path(".env.example").read_text(encoding="utf-8")
     assert inspect(".env.example", content) == []
+
+
+def test_gate_six_reports_are_trackable_and_invalid_ignore_pattern_is_gone():
+    content = Path(".gitignore").read_text(encoding="utf-8")
+    assert "docs/gates/GATE-[0-5]/" in content
+    assert "docs/gates/GATE-*/" not in content
+    assert "/{backend*/" not in content

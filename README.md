@@ -60,7 +60,13 @@ flowchart TB
 | GATE-5 决策闸 | L5 | BLOCK | 是 |
 | GATE-6 代码闸 | 每部分交付 | BLOCK | 是 |
 
-每个闸门统一包含：`contract`、`checks`、`on_failure`、`requires_human`。每次运行都生成 JSON 与 Markdown 报告，即使全部通过也必须留痕。
+每个闸门统一包含：`contract`、`checks`、`on_failure`、`requires_human`。每次 `run()` 都先生成带唯一 `report_id` 的 JSON 与 Markdown 原始报告，即使全部通过也必须留痕。需要人工确认的闸门此时恒为待确认且不得继续；审核人只能用 `confirm(report_id, ...)` 引用已落盘报告，签字写入独立的追加记录，原报告不被修改，同一报告不允许重复确认。
+
+检查器自身异常使用 `CHECK_ERROR`，与 `DATA_UNAVAILABLE` 严格区分，也不得计入数据覆盖率。
+
+## 行业因子口径
+
+行业模板固定采用实际持仓归纳出的十类口径：半导体与电子硬件、生物科技与制药、有色金属与矿业、新能源制造、电力与公用事业、金融、互联网与软件、数字资产关联、未盈利前沿科技、消费与零售。其中生物科技与制药、消费与零售各保留两档子模板。完整约束见 [`config/factors/README.md`](config/factors/README.md)，不得用通用行业分类替换。
 
 ## 不可违反的边界
 

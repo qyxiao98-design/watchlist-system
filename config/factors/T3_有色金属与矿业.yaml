@@ -1,0 +1,10 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T3
+industry: 有色金属与矿业
+industry_key: nonferrous_mining
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []

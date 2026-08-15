@@ -1,0 +1,10 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T5
+industry: 电力与公用事业
+industry_key: power_utilities
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []

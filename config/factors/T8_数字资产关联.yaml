@@ -1,0 +1,10 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T8
+industry: 数字资产关联
+industry_key: digital_assets
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []

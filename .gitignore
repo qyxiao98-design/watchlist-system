@@ -30,7 +30,7 @@ __pycache__/
 node_modules/
 dist/
 .DS_Store
-docs/gates/GATE-*/
+docs/gates/GATE-[0-5]/
 
 # Local prototype and phase-0 evidence remain on this machine only.
 /backend/
@@ -40,4 +40,3 @@ docs/gates/GATE-*/
 /launchd/
 /output/
 /run.sh
-/{backend*/

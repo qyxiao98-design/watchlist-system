@@ -57,7 +57,7 @@ def test_null_value_keeps_metadata_instead_of_guessing():
 def test_failure_classes_match_global_rule_g7():
     assert {item.value for item in FailureClass} == {
         "DATA_AVAILABLE", "RATE_LIMITED", "DATA_UNAVAILABLE",
-        "BLOCKED", "SYMBOL_INVALID", "NOT_TESTED",
+        "BLOCKED", "SYMBOL_INVALID", "NOT_TESTED", "CHECK_ERROR",
     }
 
 

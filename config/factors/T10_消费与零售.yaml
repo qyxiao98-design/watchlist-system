@@ -1,0 +1,21 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T10
+industry: 消费与零售
+industry_key: consumer_retail
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []
+subprofiles:
+  T10A_brand_consumer:
+    name: 品牌消费
+    status: skeleton
+    factors: []
+    disabled_factors: []
+  T10B_agriculture_cyclical:
+    name: 农牧周期
+    status: skeleton
+    factors: []
+    disabled_factors: []

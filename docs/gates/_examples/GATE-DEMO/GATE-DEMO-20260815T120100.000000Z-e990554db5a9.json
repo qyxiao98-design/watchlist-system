@@ -1,15 +1,16 @@
 {
+  "report_id": "GATE-DEMO-20260815T120100.000000Z-e990554db5a9",
   "gate_id": "GATE-DEMO",
-  "gate_version": "1.0",
-  "executed_at": "2026-08-15T12:00:00+00:00",
+  "gate_version": "1.1",
+  "executed_at": "2026-08-15T12:01:00+00:00",
   "input_summary": {
     "item_count": 1,
     "sources": [
-      "synthetic_public_fixture"
+      "synthetic"
     ],
     "time_range": {
-      "start": "2026-08-15",
-      "end": "2026-08-15"
+      "start": null,
+      "end": null
     }
   },
   "contract": {
@@ -33,28 +34,31 @@
       "failure_class": "DATA_AVAILABLE"
     },
     {
-      "name": "demo.provenance_present",
+      "name": "demo.rule",
       "passed": false,
-      "detail": "Synthetic failure used to demonstrate a non-empty FLAG report.",
+      "detail": "synthetic failure used to demonstrate report structure",
       "matched_items": [
-        "DEMO"
+        "TEST"
       ],
       "failure_class": "DATA_UNAVAILABLE"
     }
   ],
   "failure_counts": {
-    "DATA_AVAILABLE": 0,
     "RATE_LIMITED": 0,
     "DATA_UNAVAILABLE": 1,
     "BLOCKED": 0,
     "SYMBOL_INVALID": 0,
-    "NOT_TESTED": 0
+    "NOT_TESTED": 0,
+    "CHECK_ERROR": 0
   },
   "checks_passed": false,
+  "passed_checks": 1,
+  "total_checks": 2,
   "configured_failure_action": "FLAG",
   "action_taken": "FLAG",
   "requires_human": false,
   "awaiting_human": false,
   "confirmed_by": null,
+  "confirmed_at": null,
   "may_proceed": true
 }

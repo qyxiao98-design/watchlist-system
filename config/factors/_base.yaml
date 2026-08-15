@@ -1,5 +1,5 @@
 schema_version: "1.0"
-template_version: "2026-08-15.1"
+template_version: "2026-08-15.2"
 effective_date: "2026-08-15"
 status: skeleton
 
@@ -10,3 +10,4 @@ rules:
   point_in_time_required: true
 
 factors: []
+disabled_factors: []

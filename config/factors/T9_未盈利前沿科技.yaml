@@ -1,0 +1,10 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T9
+industry: 未盈利前沿科技
+industry_key: preprofit_frontier_tech
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []

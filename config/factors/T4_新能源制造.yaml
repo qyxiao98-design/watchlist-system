@@ -1,0 +1,10 @@
+schema_version: "1.0"
+template_version: "2026-08-15.2"
+effective_date: "2026-08-15"
+template_id: T4
+industry: 新能源制造
+industry_key: new_energy_manufacturing
+inherits: _base.yaml
+status: skeleton
+factors: []
+disabled_factors: []
