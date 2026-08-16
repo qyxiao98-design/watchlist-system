@@ -18,6 +18,8 @@ logs/
 uploads/
 portfolios/
 *.xlsx
+!tests/fixtures/SHEN.xlsx
+!tests/fixtures/WU.xlsx
 
 # Caches and generated files
 __pycache__/

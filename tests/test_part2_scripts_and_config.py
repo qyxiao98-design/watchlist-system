@@ -20,6 +20,14 @@ def test_part2_configs_are_versioned_and_all_routes_avoid_quote_summary():
     assert "quotesummary" not in str(routes).lower()
 
 
+def test_universe_uses_environment_directory_and_relative_filenames():
+    payload = yaml.safe_load((Path("config") / "universe.yaml").read_text(encoding="utf-8"))
+
+    assert payload["input_directory"]["environment_variable"] == "WATCHLIST_INPUT_DIR"
+    assert payload["input_directory"]["default_relative_path"] == "inputs"
+    assert all(not Path(item["path"]).is_absolute() for item in payload["files"].values())
+
+
 def test_launchd_configs_exist_for_all_three_scripts():
     files = sorted((Path("config") / "launchd").glob("*.plist"))
     assert len(files) == 3

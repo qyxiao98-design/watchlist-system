@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -14,6 +15,10 @@ FORBIDDEN_SUFFIXES = {
     ".db", ".duckdb", ".key", ".parquet", ".pem", ".sqlite3", ".xlsx",
 }
 FORBIDDEN_NAMES = {".env"}
+ALLOWED_SYNTHETIC_FIXTURES = {
+    Path("tests/fixtures/SHEN.xlsx"): "ef01246f37139f2abf5fbdf606df0ef1397273e9ddee302daa57018f1dc0a1c7",
+    Path("tests/fixtures/WU.xlsx"): "d0ea353307d80b57e9d2bf4b6c816c25ad7b9055cf54d8d4331c21810811caf6",
+}
 SECRET_PATTERNS = {
     "OpenAI-style key": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),
     "GitHub token": re.compile(r"\bgh[opusr]_[A-Za-z0-9]{20,}\b"),
@@ -37,19 +42,24 @@ def staged_paths() -> list[str]:
     return [item.decode("utf-8") for item in result.stdout.split(b"\0") if item]
 
 
-def staged_content(path: str) -> str:
+def staged_content(path: str) -> bytes:
     result = subprocess.run(["git", "show", f":{path}"], check=True, capture_output=True)
-    return result.stdout.decode("utf-8", errors="ignore")
+    return result.stdout
 
 
-def inspect(path: str, content: str) -> list[str]:
+def inspect(path: str, content: str | bytes) -> list[str]:
     reasons = []
     item = Path(path)
+    raw_content = content.encode("utf-8") if isinstance(content, str) else content
     if item.name in FORBIDDEN_NAMES and item.name != ".env.example":
         reasons.append("credential file")
     if item.suffix.lower() in FORBIDDEN_SUFFIXES:
-        reasons.append(f"forbidden data/credential extension {item.suffix.lower()}")
-    reasons.extend(scan_content(content))
+        expected_hash = ALLOWED_SYNTHETIC_FIXTURES.get(item)
+        if expected_hash is None:
+            reasons.append(f"forbidden data/credential extension {item.suffix.lower()}")
+        elif hashlib.sha256(raw_content).hexdigest() != expected_hash:
+            reasons.append("synthetic fixture checksum mismatch")
+    reasons.extend(scan_content(raw_content.decode("utf-8", errors="ignore")))
     return reasons
 
 

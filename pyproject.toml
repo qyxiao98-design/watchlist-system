@@ -16,3 +16,6 @@ include = ["src*"]
 addopts = "-q"
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+  "live: requires private local inputs or external services; skips when unavailable",
+]

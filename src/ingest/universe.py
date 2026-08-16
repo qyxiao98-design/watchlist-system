@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import math
+import os
 import re
 import zipfile
 from dataclasses import asdict, dataclass, field
@@ -214,17 +215,39 @@ class UniverseBuilder:
         self,
         config_path: Path | str = Path("config/universe.yaml"),
         dual_listings_path: Path | str = Path("config/dual_listings.yaml"),
+        input_dir: Path | str | None = None,
     ) -> None:
         self.config_path = Path(config_path)
         self.dual_listings_path = Path(dual_listings_path)
         self.config = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
         self.dual_config = yaml.safe_load(self.dual_listings_path.read_text(encoding="utf-8"))
+        self.input_dir = self._resolve_input_dir(input_dir)
+
+    def _resolve_input_dir(self, input_dir: Path | str | None) -> Path:
+        if input_dir is not None:
+            return Path(input_dir).expanduser().resolve()
+        directory_config = self.config.get("input_directory", {})
+        environment_variable = str(
+            directory_config.get("environment_variable", "WATCHLIST_INPUT_DIR")
+        )
+        configured = os.environ.get(environment_variable)
+        if configured:
+            candidate = Path(configured).expanduser()
+        else:
+            candidate = Path(str(directory_config.get("default_relative_path", "inputs")))
+        if not candidate.is_absolute():
+            candidate = self.config_path.resolve().parent.parent / candidate
+        return candidate.resolve()
+
+    def _input_path(self, configured_path: str) -> Path:
+        path = Path(configured_path).expanduser()
+        return path if path.is_absolute() else self.input_dir / path
 
     def build(self) -> UniverseBuildResult:
         result = UniverseBuildResult(records=[])
         input_rows: list[UniverseInputRow] = []
         for label, file_config in self.config["files"].items():
-            path = Path(file_config["path"])
+            path = self._input_path(str(file_config["path"]))
             try:
                 parser = {
                     "shen_wind": parse_shen_wind,

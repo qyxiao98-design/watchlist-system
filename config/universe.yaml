@@ -1,14 +1,18 @@
 schema_version: "1.0"
-config_version: "2026-08-16.2"
+config_version: "2026-08-16.3"
 effective_date: "2026-08-16"
+
+input_directory:
+  environment_variable: WATCHLIST_INPUT_DIR
+  default_relative_path: inputs
 
 files:
   SHEN:
-    path: /Users/xiaoqinyue/Desktop/量化策略/SHEN.xlsx
+    path: SHEN.xlsx
     parser: shen_wind
     watcher: SHEN
   WU:
-    path: /Users/xiaoqinyue/Desktop/量化策略/WU.xlsx
+    path: WU.xlsx
     parser: wu_plain
     watcher: WU
 

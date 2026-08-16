@@ -1,0 +1,136 @@
+{
+  "report_id": "GATE-6-20260816T035407.968038Z-c95905c31c2d",
+  "gate_id": "GATE-6",
+  "gate_version": "2.1",
+  "executed_at": "2026-08-16T03:54:07.968038+00:00",
+  "input_summary": {
+    "item_count": 1,
+    "sources": [
+      "local_code_gate"
+    ],
+    "time_range": {
+      "start": null,
+      "end": null
+    }
+  },
+  "contract": {
+    "fields": [
+      {
+        "name": "artifact",
+        "expected_types": [
+          "str"
+        ],
+        "required": true,
+        "allow_none": false
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "contract.artifact",
+      "passed": true,
+      "detail": "field artifact satisfied for 1 item(s)",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P0.synthetic_fixtures",
+      "passed": true,
+      "detail": "Two named synthetic Excel fixtures exist and cover portable parser tests",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P0.portable_config",
+      "passed": true,
+      "detail": "Universe inputs use WATCHLIST_INPUT_DIR plus relative filenames; no user absolute path remains",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P0.local_tests",
+      "passed": true,
+      "detail": "Local environment with private live inputs: 73 passed",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P0.clean_tests",
+      "passed": true,
+      "detail": "Fresh requirements-installed environment without private inputs: 72 passed, 1 live skipped",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P1.dependency_message",
+      "passed": true,
+      "detail": "Dependency preflight runs before collection and provides one actionable install command",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.P1.confirmation_pointer",
+      "passed": true,
+      "detail": "Original confirmed GATE-6 report contains an additive pointer to its confirmation JSON",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.security",
+      "passed": true,
+      "detail": "Staged security scan passed; only two named synthetic Excel fixtures are exempted",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.scope",
+      "passed": true,
+      "detail": "No Part 3, valuation, API or front-end paths changed; violations=[]",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.self_report",
+      "passed": true,
+      "detail": "Part 2 r2 self-report exists and includes active deviation disclosure",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    },
+    {
+      "name": "R2.code_quality",
+      "passed": true,
+      "detail": "Compilation and Git whitespace checks passed",
+      "matched_items": [],
+      "failure_class": "DATA_AVAILABLE",
+      "failure_action": null
+    }
+  ],
+  "failure_counts": {
+    "RATE_LIMITED": 0,
+    "DATA_UNAVAILABLE": 0,
+    "BLOCKED": 0,
+    "SYMBOL_INVALID": 0,
+    "NOT_TESTED": 0,
+    "CHECK_ERROR": 0
+  },
+  "checks_passed": true,
+  "passed_checks": 11,
+  "total_checks": 11,
+  "configured_failure_action": "BLOCK",
+  "action_taken": "BLOCK",
+  "requires_human": true,
+  "awaiting_human": true,
+  "confirmed_by": null,
+  "confirmed_at": null,
+  "may_proceed": false
+}
