@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.qy.watchlist.daily-ingest</string>
+  <key>ProgramArguments</key><array><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system/.venv/bin/python</string><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system/scripts/daily_ingest.py</string></array>
+  <key>WorkingDirectory</key><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system</string>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>30</integer></dict>
+</dict></plist>

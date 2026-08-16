@@ -1,0 +1,24 @@
+schema_version: "1.0"
+config_version: "2026-08-15.1"
+effective_date: "2026-08-15"
+
+entities:
+  CMOC:
+    entity_name: 洛阳钼业
+    status: HUMAN_CONFIRMED
+    listings: [603993.SH, 3993.HK]
+    shared_records: [research, decisions, financials]
+    separate_records: [prices, valuation, scoring]
+  PONY_AI:
+    entity_name: 小马智行
+    status: HUMAN_CONFIRMED
+    listings: [2026.HK, PONY]
+    shared_records: [research, decisions, financials]
+    separate_records: [prices, valuation, scoring]
+
+screened_counterparts_not_in_current_pool:
+  CHALCO: {present: [2600.HK], absent: [601600.SH]}
+  CHINA_COAL: {present: [1898.HK], absent: [601898.SH]}
+  CITIC_SECURITIES: {present: [600030.SH], absent: [6030.HK]}
+  CICC: {present: [601995.SH], absent: [3908.HK]}
+  SHANGHAI_ELECTRIC: {present: [2727.HK], absent: [601727.SH]}

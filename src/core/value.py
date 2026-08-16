@@ -30,6 +30,7 @@ class Value:
     method: str
     currency: str | None = None
     unit: str | None = None
+    source_url: str | None = None
 
     def __post_init__(self) -> None:
         if self.value is not None:
@@ -48,7 +49,7 @@ class Value:
             raise ValueError("fetched must be a timezone-aware datetime")
         if not isinstance(self.method, str) or not self.method.strip():
             raise ValueError("method is required")
-        for field_name in ("currency", "unit"):
+        for field_name in ("currency", "unit", "source_url"):
             field_value = getattr(self, field_name)
             if field_value is not None and (not isinstance(field_value, str) or not field_value.strip()):
                 raise ValueError(f"{field_name} must be a non-empty string or None")
@@ -65,4 +66,21 @@ class Value:
             "method": self.method,
             "currency": self.currency,
             "unit": self.unit,
+            "source_url": self.source_url,
         }
+
+    @classmethod
+    def from_record(cls, record: dict[str, Any]) -> Value:
+        """Rehydrate a value without discarding any provenance field."""
+
+        return cls(
+            value=record.get("value"),
+            source=str(record["source"]),
+            tier=Tier(str(record["tier"])),
+            as_of=date.fromisoformat(str(record["as_of"])),
+            fetched=datetime.fromisoformat(str(record["fetched"])),
+            method=str(record["method"]),
+            currency=record.get("currency"),
+            unit=record.get("unit"),
+            source_url=record.get("source_url"),
+        )

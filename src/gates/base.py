@@ -51,12 +51,15 @@ class CheckResult:
     detail: str
     matched_items: tuple[str, ...] = ()
     failure_class: FailureClass = FailureClass.DATA_AVAILABLE
+    failure_action: GateAction | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip() or not self.detail.strip():
             raise ValueError("check name and detail are required")
         if self.passed and self.failure_class is not FailureClass.DATA_AVAILABLE:
             raise ValueError("a passing check must use DATA_AVAILABLE")
+        if self.passed and self.failure_action is not None:
+            raise ValueError("a passing check cannot carry a failure action")
         if not self.passed and self.failure_class is FailureClass.DATA_AVAILABLE:
             raise ValueError("a failing check must use a failure classification")
 
@@ -67,6 +70,7 @@ class CheckResult:
             "detail": self.detail,
             "matched_items": list(self.matched_items),
             "failure_class": self.failure_class.value,
+            "failure_action": self.failure_action.value if self.failure_action else None,
         }
 
     @classmethod
@@ -77,6 +81,10 @@ class CheckResult:
             detail=str(payload["detail"]),
             matched_items=tuple(str(item) for item in payload.get("matched_items", ())),
             failure_class=FailureClass(str(payload["failure_class"])),
+            failure_action=(
+                GateAction(str(payload["failure_action"]))
+                if payload.get("failure_action") else None
+            ),
         )
 
 
@@ -90,6 +98,7 @@ class GateCheck:
     name: str
     description: str
     evaluator: CheckEvaluator
+    on_failure: GateAction | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip() or not self.description.strip():
@@ -110,7 +119,10 @@ class GateCheck:
                 passed=False,
                 detail=f"evaluator raised {type(exc).__name__}: {exc}",
                 failure_class=FailureClass.CHECK_ERROR,
+                failure_action=self.on_failure,
             )
+        if not result.passed and result.failure_action is None and self.on_failure is not None:
+            result = replace(result, failure_action=self.on_failure)
         return result
 
 
@@ -312,8 +324,14 @@ class Gate:
         results = tuple(contract_results + check_results)
         failed = any(not item.passed for item in results)
         awaiting_human = self.requires_human
-        action_taken = self.on_failure if failed else GateAction.BLOCK if awaiting_human else None
-        may_proceed = not awaiting_human and (not failed or self.on_failure is not GateAction.BLOCK)
+        failure_actions = [
+            item.failure_action or self.on_failure for item in results if not item.passed
+        ]
+        action_taken = (
+            _strongest_action(failure_actions)
+            if failed else GateAction.BLOCK if awaiting_human else None
+        )
+        may_proceed = not awaiting_human and action_taken is not GateAction.BLOCK
         result = GateResult(
             report_id=_new_report_id(self.gate_id, execution_time),
             gate_id=self.gate_id,
@@ -365,14 +383,19 @@ class Gate:
             raise FileExistsError(f"report {report_id} has already been confirmed")
 
         failed = not original.checks_passed
+        failure_actions = [
+            item.failure_action or original.configured_failure_action
+            for item in original.checks if not item.passed
+        ]
+        action_taken = _strongest_action(failure_actions) if failed else None
         confirmed = replace(
             original,
-            action_taken=original.configured_failure_action if failed else None,
+            action_taken=action_taken,
             awaiting_human=False,
             confirmed_by=confirmed_by,
             confirmed_at=confirmed_at,
             may_proceed=(
-                not failed or original.configured_failure_action is not GateAction.BLOCK
+                not failed or action_taken is not GateAction.BLOCK
             ),
         )
         writer.write_confirmation(original, confirmed)
@@ -406,3 +429,10 @@ def _summarize_input(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def _new_report_id(gate_id: str, executed_at: datetime) -> str:
     stamp = executed_at.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     return f"{gate_id}-{stamp}-{uuid4().hex[:12]}"
+
+
+def _strongest_action(actions: Sequence[GateAction]) -> GateAction:
+    """Return the most restrictive action represented in a failed check set."""
+
+    order = {GateAction.FLAG: 1, GateAction.DEGRADE: 2, GateAction.BLOCK: 3}
+    return max(actions, key=order.__getitem__)

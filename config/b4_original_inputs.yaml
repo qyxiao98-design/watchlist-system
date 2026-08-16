@@ -1,0 +1,125 @@
+config_version: "2026-08-15.1"
+effective_date: 2026-08-15
+as_of: 2026-08-14
+samples:
+  300308.SZ:
+    market: CN
+    currency: CNY
+    shares: 1169734641
+    net_income_ttm: 14948879698.61
+    parent_equity: 35587093635.48
+    sources:
+      shares: {url: "https://static.cninfo.com.cn/finalpage/2026-07-30/1225449717.PDF", location: "PDF第1页，境外上市前后股份变动表，未行使超额配售权口径"}
+      annual_profit: {value: 10797254300.45, url: "https://static.cninfo.com.cn/finalpage/2026-03-31/1225056459.PDF", location: "PDF第95页，合并利润表，归属于母公司股东的净利润"}
+      current_ytd_profit: {value: 5734501526.83, url: "https://static.cninfo.com.cn/finalpage/2026-04-17/1225111941.PDF", location: "PDF第11页，合并利润表，归属于母公司所有者的净利润"}
+      prior_ytd_profit: {value: 1582876128.67, url: "https://static.cninfo.com.cn/finalpage/2026-04-17/1225111941.PDF", location: "PDF第11页，合并利润表，上年同期"}
+      parent_equity: {url: "https://static.cninfo.com.cn/finalpage/2026-04-17/1225111941.PDF", location: "PDF第9页，合并资产负债表，归属于母公司所有者权益合计"}
+  300750.SZ:
+    market: CN
+    currency: CNY
+    shares: 4626654919
+    net_income_ttm: 85000145000
+    parent_equity: 379353710000
+    sources:
+      shares: {url: "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF", location: "PDF第2页，中期分红方案现有总股本"}
+      annual_profit: {value: 72201282000, url: "https://static.cninfo.com.cn/finalpage/2026-03-10/1225002214.PDF", location: "PDF第117页，合并利润表，单位千元"}
+      current_ytd_profit: {value: 43284002000, url: "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF", location: "PDF第78页，合并利润表，单位千元"}
+      prior_ytd_profit: {value: 30485139000, url: "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF", location: "PDF第78页，合并利润表，上年同期，单位千元"}
+      parent_equity: {url: "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF", location: "PDF第74页，合并资产负债表，单位千元"}
+  601899.SH:
+    market: CN
+    currency: CNY
+    shares: 26590714622
+    net_income_ttm: 61689942197
+    parent_equity: 200417222123
+    sources:
+      shares: {url: "https://static.cninfo.com.cn/finalpage/2026-04-03/1225075985.PDF", location: "PDF第3页，股本结构变动表，A+H股份总数"}
+      annual_profit: {value: 51777327785, url: "https://static.cninfo.com.cn/finalpage/2026-03-21/1225023658.PDF", location: "PDF第251页，合并利润表"}
+      current_ytd_profit: {value: 20079391507, url: "https://static.cninfo.com.cn/finalpage/2026-04-22/1225141507.PDF", location: "PDF第12页，合并利润表"}
+      prior_ytd_profit: {value: 10166777095, url: "https://static.cninfo.com.cn/finalpage/2026-04-22/1225141507.PDF", location: "PDF第12页，合并利润表，上年同期"}
+      parent_equity: {url: "https://static.cninfo.com.cn/finalpage/2026-04-22/1225141507.PDF", location: "PDF第10页，合并资产负债表"}
+  000408.SZ:
+    market: CN
+    currency: CNY
+    shares: 1568914754
+    net_income_ttm: 5690229377.72
+    parent_equity: 17196667217.83
+    sources:
+      shares: {url: "https://static.cninfo.com.cn/finalpage/2026-08-11/1225466935.PDF", location: "PDF第55页，合并资产负债表，股本"}
+      annual_profit: {value: 3852353240.98, url: "https://static.cninfo.com.cn/finalpage/2026-03-14/1225009932.PDF", location: "PDF第98页，合并利润表"}
+      current_ytd_profit: {value: 3638081370.05, url: "https://static.cninfo.com.cn/finalpage/2026-08-11/1225466935.PDF", location: "PDF第59页，合并利润表"}
+      prior_ytd_profit: {value: 1800205233.31, url: "https://static.cninfo.com.cn/finalpage/2026-08-11/1225466935.PDF", location: "PDF第59页，合并利润表，上年同期"}
+      parent_equity: {url: "https://static.cninfo.com.cn/finalpage/2026-08-11/1225466935.PDF", location: "PDF第55页，合并资产负债表"}
+  0700.HK:
+    market: HK
+    currency: RMB
+    shares: 9103091717
+    net_income_ttm: 235508000000
+    parent_equity: 1135853000000
+    sources:
+      shares: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0813/2026081300601.pdf", location: "PDF第1页，Next Day Disclosure Return，2026-08-13收市余额"}
+      annual_profit: {value: 224842000000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0318/2026031800388.pdf", location: "PDF第2页，全年业绩，人民币百万元"}
+      current_ytd_profit: {value: 114115000000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0812/2026081200296.pdf", location: "PDF第2页，中期业绩，人民币百万元"}
+      prior_ytd_profit: {value: 103449000000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0812/2026081200296.pdf", location: "PDF第2页，中期业绩上年同期，人民币百万元"}
+      parent_equity: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0812/2026081200296.pdf", location: "PDF第21页，合并资产负债表，人民币百万元"}
+  2026.HK:
+    market: HK
+    currency: USD
+    shares: 433541553
+    net_income_ttm: -141388000
+    parent_equity: 1652277000
+    sources:
+      shares: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0608/2026060800596.pdf", location: "PDF第1页，AGM表决结果，已发行A类+B类普通股"}
+      annual_profit: {value: -133969000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0326/2026032601304.pdf", location: "PDF第18页，合并经营报表，美元千元"}
+      current_ytd_profit: {value: -50407000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0526/2026052600656.pdf", location: "PDF第13页，合并经营报表，美元千元"}
+      prior_ytd_profit: {value: -42988000, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0526/2026052600656.pdf", location: "PDF第13页，合并经营报表，上年同期，美元千元"}
+      parent_equity: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0526/2026052600656.pdf", location: "PDF第12页，合并资产负债表，美元千元"}
+  3993.HK:
+    market: HK
+    currency: CNY
+    shares: 21394310176
+    share_classes: {A: 17460842176, H: 3933468000}
+    net_income_ttm: 24152779836.73
+    parent_equity: 89158194012.46
+    sources:
+      shares: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032703784.pdf", location: "PDF第43页，A股与H股构成"}
+      annual_profit: {value: 20338750797.53, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0327/2026032703784.pdf", location: "PDF第122页，合并利润表"}
+      current_ytd_profit: {value: 7760054120.30, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0424/2026042403073.pdf", location: "PDF第15页，合并利润表"}
+      prior_ytd_profit: {value: 3946025081.10, url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0424/2026042403073.pdf", location: "PDF第15页，合并利润表，上年同期"}
+      parent_equity: {url: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0424/2026042403073.pdf", location: "PDF第13页，合并资产负债表"}
+  AAPL:
+    market: US
+    currency: USD
+    shares: 14594180000
+    net_income_ttm: 128930000000
+    parent_equity: 107520000000
+    sources:
+      shares: {accession: "0000320193-26-000020", fact: "dei:EntityCommonStockSharesOutstanding", end: "2026-07-17"}
+      annual_profit: {value: 112010000000, accession: "0000320193-25-000079", fact: "us-gaap:NetIncomeLoss"}
+      current_ytd_profit: {value: 101464000000, accession: "0000320193-26-000020", fact: "us-gaap:NetIncomeLoss"}
+      prior_ytd_profit: {value: 84544000000, accession: "0000320193-26-000020", fact: "us-gaap:NetIncomeLoss"}
+      parent_equity: {accession: "0000320193-26-000020", fact: "us-gaap:StockholdersEquity", end: "2026-06-27"}
+  NVDA:
+    market: US
+    currency: USD
+    shares: 24200000000
+    net_income_ttm: 159613000000
+    parent_equity: 195474000000
+    sources:
+      shares: {accession: "0001045810-26-000052", fact: "dei:EntityCommonStockSharesOutstanding", end: "2026-05-15"}
+      annual_profit: {value: 120067000000, accession: "0001045810-26-000021", fact: "us-gaap:NetIncomeLoss"}
+      current_ytd_profit: {value: 58321000000, accession: "0001045810-26-000052", fact: "us-gaap:NetIncomeLoss"}
+      prior_ytd_profit: {value: 18775000000, accession: "0001045810-26-000052", fact: "us-gaap:NetIncomeLoss"}
+      parent_equity: {accession: "0001045810-26-000052", fact: "us-gaap:StockholdersEquity", end: "2026-04-26"}
+  MRNA:
+    market: US
+    currency: USD
+    shares: 399235889
+    net_income_ttm: -3151000000
+    parent_equity: 6761000000
+    sources:
+      shares: {accession: "0001682852-26-000150", fact: "dei:EntityCommonStockSharesOutstanding", end: "2026-07-24"}
+      annual_profit: {value: -2822000000, accession: "0001682852-26-000033", fact: "us-gaap:NetIncomeLoss"}
+      current_ytd_profit: {value: -2125000000, accession: "0001682852-26-000150", fact: "us-gaap:NetIncomeLoss"}
+      prior_ytd_profit: {value: -1796000000, accession: "0001682852-26-000150", fact: "us-gaap:NetIncomeLoss"}
+      parent_equity: {accession: "0001682852-26-000150", fact: "us-gaap:StockholdersEquity", end: "2026-06-30"}

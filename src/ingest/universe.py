@@ -1,0 +1,438 @@
+"""L0 watchlist ingestion with source-specific parsers and auditable normalization."""
+
+from __future__ import annotations
+
+import io
+import math
+import re
+import zipfile
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Iterable, Mapping
+from xml.etree import ElementTree
+
+import pandas as pd
+import yaml
+
+
+@dataclass(frozen=True, slots=True)
+class UniverseInputRow:
+    watcher: str
+    source_file: str
+    row_number: int
+    source_value: str
+    name: str
+    snapshot_price: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class UniverseRecord:
+    symbol: str
+    source_values: tuple[str, ...]
+    name: str
+    market: str
+    asset_type: str
+    watchers: tuple[str, ...]
+    source_files: tuple[str, ...]
+    yfinance_symbol: str | None
+    resolution_type: str | None = None
+    entity_id: str | None = None
+    entity_identifier: str | None = None
+    listing_start_date: str | None = None
+    risk_flags: tuple[str, ...] = ()
+
+    @property
+    def watcher_label(self) -> str:
+        return " / ".join(self.watchers)
+
+    def to_dict(self) -> dict[str, Any]:
+        payload = asdict(self)
+        payload["watcher_label"] = self.watcher_label
+        return payload
+
+
+@dataclass(slots=True)
+class UniverseBuildResult:
+    records: list[UniverseRecord]
+    file_summaries: list[dict[str, Any]] = field(default_factory=list)
+    invalid_rows: list[dict[str, Any]] = field(default_factory=list)
+    duplicates: list[dict[str, Any]] = field(default_factory=list)
+    alias_hits: list[dict[str, Any]] = field(default_factory=list)
+    archived_hits: list[dict[str, Any]] = field(default_factory=list)
+    conflicts: list[dict[str, Any]] = field(default_factory=list)
+    inferred_items: list[dict[str, Any]] = field(default_factory=list)
+    dual_listing_hits: list[dict[str, Any]] = field(default_factory=list)
+    dual_listing_candidates: list[dict[str, Any]] = field(default_factory=list)
+    identity_warnings: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def asset_type_counts(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for record in self.records:
+            counts[record.asset_type] = counts.get(record.asset_type, 0) + 1
+        return counts
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "records": [item.to_dict() for item in self.records],
+            "file_summaries": self.file_summaries,
+            "invalid_rows": self.invalid_rows,
+            "duplicates": self.duplicates,
+            "alias_hits": self.alias_hits,
+            "archived_hits": self.archived_hits,
+            "conflicts": self.conflicts,
+            "inferred_items": self.inferred_items,
+            "dual_listing_hits": self.dual_listing_hits,
+            "dual_listing_candidates": self.dual_listing_candidates,
+            "identity_warnings": self.identity_warnings,
+            "asset_type_counts": self.asset_type_counts,
+            "total": len(self.records),
+        }
+
+
+def _raw_code(value: Any) -> str:
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+def _read_excel(path: Path) -> pd.DataFrame:
+    payload = path.read_bytes()
+    try:
+        return pd.read_excel(io.BytesIO(payload), dtype=object)
+    except (TypeError, ValueError, KeyError, zipfile.BadZipFile):
+        return _read_xlsx_xml(payload)
+
+
+def _read_xlsx_xml(payload: bytes) -> pd.DataFrame:
+    namespace = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        shared_strings: list[str] = []
+        if "xl/sharedStrings.xml" in archive.namelist():
+            root = ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))
+            shared_strings = [
+                "".join(node.text or "" for node in item.iter(namespace + "t"))
+                for item in root.findall(namespace + "si")
+            ]
+        sheets = sorted(
+            name for name in archive.namelist()
+            if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name)
+        )
+        sheet = ElementTree.fromstring(archive.read(sheets[0]))
+    rows: list[list[Any]] = []
+    for row in sheet.findall(f".//{namespace}sheetData/{namespace}row"):
+        values: dict[int, Any] = {}
+        for cell in row.findall(namespace + "c"):
+            column_match = re.match(r"([A-Z]+)", cell.get("r", "A1"))
+            column = 0
+            for character in column_match.group(1) if column_match else "A":
+                column = column * 26 + ord(character) - 64
+            column -= 1
+            cell_type = cell.get("t")
+            value_node = cell.find(namespace + "v")
+            value: Any = "" if value_node is None else value_node.text or ""
+            if cell_type == "s" and value:
+                value = shared_strings[int(value)]
+            elif cell_type == "inlineStr":
+                value = "".join(node.text or "" for node in cell.iter(namespace + "t"))
+            elif cell_type not in {"str", "inlineStr"} and value:
+                try:
+                    numeric = float(value)
+                    value = int(numeric) if numeric.is_integer() else numeric
+                except ValueError:
+                    pass
+            values[column] = value
+        if values:
+            rows.append([values.get(index, "") for index in range(max(values) + 1)])
+    if not rows:
+        return pd.DataFrame()
+    width = max(len(row) for row in rows)
+    header = [
+        str(value).strip() or f"unnamed_{index + 1}"
+        for index, value in enumerate(rows[0] + [""] * (width - len(rows[0])))
+    ]
+    body = [row + [""] * (width - len(row)) for row in rows[1:]]
+    return pd.DataFrame(body, columns=header)
+
+
+def parse_shen_wind(path: Path, watcher: str) -> list[UniverseInputRow]:
+    """Parse the Wind export, including its snapshot price column."""
+
+    frame = _read_excel(path)
+    required = {"代码", "名称", "现价"}
+    if not required.issubset({str(item).strip() for item in frame.columns}):
+        raise ValueError(f"{path.name} is not a SHEN Wind export")
+    rows: list[UniverseInputRow] = []
+    for index, item in frame.iterrows():
+        source_value = _raw_code(item.get("代码"))
+        if not source_value or source_value.startswith("数据来源"):
+            continue
+        price_value = item.get("现价")
+        try:
+            snapshot_price = float(price_value) if str(price_value).strip() else None
+        except (TypeError, ValueError):
+            snapshot_price = None
+        rows.append(UniverseInputRow(
+            watcher=watcher,
+            source_file=path.name,
+            row_number=index + 2,
+            source_value=source_value,
+            name=str(item.get("名称") or "").strip(),
+            snapshot_price=snapshot_price,
+        ))
+    return rows
+
+
+def parse_wu_plain(path: Path, watcher: str) -> list[UniverseInputRow]:
+    """Parse WU's plain code table; numeric codes are deliberately retained."""
+
+    frame = _read_excel(path)
+    columns = {str(item).strip(): item for item in frame.columns}
+    if "Ticker" not in columns or "Stock name" not in columns:
+        raise ValueError(f"{path.name} is not a WU plain-code export")
+    rows: list[UniverseInputRow] = []
+    for index, item in frame.iterrows():
+        source_value = _raw_code(item.get(columns["Ticker"]))
+        if not source_value:
+            continue
+        rows.append(UniverseInputRow(
+            watcher=watcher,
+            source_file=path.name,
+            row_number=index + 2,
+            source_value=source_value,
+            name=str(item.get(columns["Stock name"]) or "").strip(),
+        ))
+    return rows
+
+
+class UniverseBuilder:
+    """Build the proposed active universe without mutating production state."""
+
+    def __init__(
+        self,
+        config_path: Path | str = Path("config/universe.yaml"),
+        dual_listings_path: Path | str = Path("config/dual_listings.yaml"),
+    ) -> None:
+        self.config_path = Path(config_path)
+        self.dual_listings_path = Path(dual_listings_path)
+        self.config = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
+        self.dual_config = yaml.safe_load(self.dual_listings_path.read_text(encoding="utf-8"))
+
+    def build(self) -> UniverseBuildResult:
+        result = UniverseBuildResult(records=[])
+        input_rows: list[UniverseInputRow] = []
+        for label, file_config in self.config["files"].items():
+            path = Path(file_config["path"])
+            try:
+                parser = {
+                    "shen_wind": parse_shen_wind,
+                    "wu_plain": parse_wu_plain,
+                }[file_config["parser"]]
+                rows = parser(path, str(file_config["watcher"]))
+                if not rows:
+                    raise ValueError("file contains no security rows")
+                input_rows.extend(rows)
+                result.file_summaries.append({
+                    "label": label,
+                    "path": str(path),
+                    "source_file": path.name,
+                    "row_count": len(rows),
+                    "readable": True,
+                    "error": None,
+                })
+            except Exception as exc:
+                result.file_summaries.append({
+                    "label": label,
+                    "path": str(path),
+                    "source_file": path.name,
+                    "row_count": 0,
+                    "readable": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                })
+
+        grouped: dict[str, list[tuple[UniverseInputRow, dict[str, Any]]]] = {}
+        source_seen: set[tuple[str, str]] = set()
+        for row in input_rows:
+            try:
+                canonical, resolution = self._normalize(row.source_value)
+            except ValueError as exc:
+                result.invalid_rows.append({**asdict(row), "error": str(exc)})
+                continue
+            archive = self.config.get("symbol_resolutions", {}).get("archived", {}).get(canonical)
+            if archive:
+                result.archived_hits.append({
+                    **asdict(row),
+                    "symbol": canonical,
+                    "archived_at": archive["archived_at"],
+                    "reason": archive["reason"],
+                    "warning": f"该标的曾于 {archive['archived_at']} 被移出",
+                })
+                continue
+            key = (row.watcher, canonical)
+            if key in source_seen:
+                result.duplicates.append({
+                    "watcher": row.watcher,
+                    "symbol": canonical,
+                    "source_value": row.source_value,
+                    "row_number": row.row_number,
+                    "action": "deduplicated",
+                })
+            source_seen.add(key)
+            grouped.setdefault(canonical, []).append((row, resolution))
+            if resolution:
+                result.alias_hits.append({
+                    "watcher": row.watcher,
+                    "source_value": row.source_value,
+                    "resolved_to": canonical,
+                    **resolution,
+                })
+
+        entities = self._entity_map()
+        watcher_order = list(self.config["membership"]["watcher_order"])
+        for symbol, items in grouped.items():
+            rows = [item[0] for item in items]
+            resolutions = [item[1] for item in items if item[1]]
+            watchers = tuple(sorted({item.watcher for item in rows}, key=watcher_order.index))
+            name = next((item.name for item in rows if item.name), symbol)
+            correction = self.config.get("symbol_resolutions", {}).get("name_corrections", {}).get(symbol)
+            if correction:
+                name = correction["verified_name"]
+            market = self._market(symbol)
+            asset_type = self._asset_type(symbol)
+            flags: list[str] = []
+            if symbol in self.config["normalization"].get("risk_warning_symbols", []):
+                flags.append("RISK_WARNING_STOCK")
+            resolution_type = next(
+                (item.get("resolution_type") for item in resolutions if item.get("resolution_type")),
+                correction.get("resolution_type") if correction else None,
+            )
+            if resolution_type == "INFERRED":
+                flags.append("INFERRED_SYMBOL")
+            record = UniverseRecord(
+                symbol=symbol,
+                source_values=tuple(dict.fromkeys(item.source_value for item in rows)),
+                name=name,
+                market=market,
+                asset_type=asset_type,
+                watchers=watchers,
+                source_files=tuple(dict.fromkeys(item.source_file for item in rows)),
+                yfinance_symbol=self._yfinance_symbol(symbol, market),
+                resolution_type=resolution_type,
+                entity_id=entities.get(symbol),
+                risk_flags=tuple(flags),
+            )
+            result.records.append(record)
+
+        result.records.sort(key=lambda item: (item.asset_type, item.market, item.symbol))
+        active_symbols = {item.symbol for item in result.records}
+        result.conflicts = [
+            {"symbol": symbol, **details}
+            for symbol, details in self.config.get("known_unresolved_conflicts", {}).items()
+            if symbol in active_symbols
+        ]
+        aliases = self.config.get("symbol_resolutions", {}).get("aliases", {})
+        result.inferred_items = [
+            {"source_value": source, "resolved_to": item["resolved_to"], **item}
+            for source, item in aliases.items()
+            if item.get("resolution_type") == "INFERRED" and item["resolved_to"] in active_symbols
+        ]
+        result.dual_listing_hits, result.dual_listing_candidates = self._dual_listing_results(active_symbols)
+        return result
+
+    def _normalize(self, raw: str) -> tuple[str, dict[str, Any]]:
+        value = raw.upper().replace(" ", "").replace("HKEX:", "").replace("HK:", "")
+        aliases = self.config.get("symbol_resolutions", {}).get("aliases", {})
+        if value in aliases:
+            resolution = dict(aliases[value])
+            return str(resolution["resolved_to"]), resolution
+        if value.endswith(".O"):
+            value = value[:-2]
+        if value.endswith(".HK"):
+            head = value[:-3]
+            if not head.isdigit():
+                raise ValueError(f"invalid HK code: {raw}")
+            return (head.lstrip("0") or "0").zfill(4) + ".HK", {}
+        if re.fullmatch(r"\d{1,5}", value):
+            return value.zfill(int(self.config["normalization"]["rules"]["hk_zero_pad_width"])) + ".HK", {}
+        if re.fullmatch(r"\d{6}\.(SH|SZ|BJ)", value):
+            return value, {}
+        if re.fullmatch(r"[A-Z0-9]+\.(GI|GFE)", value):
+            return value, {}
+        if re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,14}", value):
+            return value, {}
+        raise ValueError(f"cannot normalize symbol: {raw}")
+
+    def _market(self, symbol: str) -> str:
+        if symbol.endswith(".HK"):
+            return "HK"
+        if symbol.endswith((".SH", ".SZ", ".BJ")):
+            return "CN"
+        if symbol.endswith(".GI"):
+            return "INDEX"
+        if symbol.endswith(".GFE"):
+            return "FUTURE"
+        return "US"
+
+    def _asset_type(self, symbol: str) -> str:
+        normalization = self.config["normalization"]
+        if symbol in normalization.get("index_symbols", {}):
+            return "INDEX"
+        if symbol in normalization.get("futures_symbols", []):
+            return "FUTURES"
+        if symbol in normalization.get("etf_symbols", []):
+            return "ETF"
+        return "STOCK"
+
+    def _yfinance_symbol(self, symbol: str, market: str) -> str | None:
+        mapped = self.config["normalization"].get("index_symbols", {}).get(symbol)
+        if mapped:
+            return mapped
+        if market in {"HK", "US"}:
+            return symbol
+        return None
+
+    def _entity_map(self) -> dict[str, str]:
+        entity_map: dict[str, str] = {}
+        for entity_id, item in self.dual_config.get("entities", {}).items():
+            for listing in item.get("listings", []):
+                symbol = listing["symbol"] if isinstance(listing, Mapping) else listing
+                entity_map[str(symbol)] = entity_id
+        return entity_map
+
+    def _dual_listing_results(
+        self, active_symbols: set[str],
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        hits: list[dict[str, Any]] = []
+        for entity_id, item in self.dual_config.get("entities", {}).items():
+            symbols = [
+                str(listing["symbol"] if isinstance(listing, Mapping) else listing)
+                for listing in item.get("listings", [])
+            ]
+            present = [symbol for symbol in symbols if symbol in active_symbols]
+            if present:
+                hits.append({
+                    "entity_id": entity_id,
+                    "entity_name": item["entity_name"],
+                    "configured_listings": symbols,
+                    "present_listings": present,
+                    "status": item.get("status", "CONFIRMED"),
+                })
+        candidates = []
+        configured_candidates = self.dual_config.get("screening_candidates", [])
+        for item in configured_candidates:
+            symbols = list(item.get("possible_listings", []))
+            present = [symbol for symbol in symbols if symbol in active_symbols]
+            candidates.append({**item, "present_listings": present})
+        for entity_id, item in self.dual_config.get(
+            "screened_counterparts_not_in_current_pool", {}
+        ).items():
+            candidates.append({"entity_id": entity_id, **item})
+        return hits, candidates
+
+
+def record_maps(records: Iterable[UniverseRecord]) -> list[Mapping[str, Any]]:
+    """Expose records to the generic gate contract without losing structure."""
+
+    return [item.to_dict() for item in records]

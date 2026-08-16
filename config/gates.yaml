@@ -1,5 +1,5 @@
 schema_version: "1.0"
-config_version: "2026-08-15.1"
+config_version: "2026-08-15.2"
 effective_date: "2026-08-15"
 
 gates:
@@ -9,14 +9,37 @@ gates:
     location: L0_to_L1
     on_failure: BLOCK
     requires_human: true
-    checks: []
+    checks:
+      - {name: universe.file_readable, failure_class: DATA_UNAVAILABLE, action: BLOCK}
+      - {name: universe.symbol_parsable, failure_class: SYMBOL_INVALID, action: BLOCK}
+      - {name: universe.hk_zero_padded, failure_class: SYMBOL_INVALID, action: BLOCK}
+      - {name: universe.no_unresolved_conflict, failure_class: SYMBOL_INVALID, action: BLOCK}
+      - {name: universe.entity_identity_stable, failure_class: SYMBOL_INVALID, action: BLOCK}
+      - {name: universe.removal_reviewed, failure_class: NOT_TESTED, action: BLOCK}
+      - {name: universe.asset_type_assigned, failure_class: DATA_UNAVAILABLE, action: BLOCK}
+      - {name: universe.watcher_assigned, failure_class: DATA_UNAVAILABLE, action: BLOCK}
   GATE-1:
     name: fact_gate
     version: "1.0"
     location: L1_to_L2
     on_failure: DEGRADE
     requires_human: false
-    checks: []
+    coverage_thresholds:
+      current_price: 0.90
+      daily_bars: 0.95
+      financial_statements: 0.85
+      disclosure_dates: 0.85
+      valuation: 0.80
+    checks:
+      - {name: fact.value_typed, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: fact.currency_consistent, failure_class: SYMBOL_INVALID, action: DEGRADE}
+      - {name: fact.magnitude_sane, failure_class: DATA_UNAVAILABLE, action: DEGRADE}
+      - {name: fact.price_move_sane, failure_class: DATA_UNAVAILABLE, action: FLAG}
+      - {name: fact.freshness, failure_class: DATA_UNAVAILABLE, action: FLAG}
+      - {name: fact.pit_respected, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: fact.tier_not_downgraded, failure_class: DATA_UNAVAILABLE, action: FLAG}
+      - {name: fact.coverage_threshold, failure_class: DATA_UNAVAILABLE, action: DEGRADE}
+      - {name: fact.no_stale_substitution, failure_class: CHECK_ERROR, action: BLOCK}
   GATE-2:
     name: methodology_gate
     version: "1.0"

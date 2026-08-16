@@ -1,9 +1,22 @@
 schema_version: "1.0"
-config_version: "2026-08-15.1"
-effective_date: "2026-08-15"
+config_version: "2026-08-16.2"
+effective_date: "2026-08-16"
+
+files:
+  SHEN:
+    path: /Users/xiaoqinyue/Desktop/量化策略/SHEN.xlsx
+    parser: shen_wind
+    watcher: SHEN
+  WU:
+    path: /Users/xiaoqinyue/Desktop/量化策略/WU.xlsx
+    parser: wu_plain
+    watcher: WU
 
 membership:
   source: human_approved_import
+  watcher_order: [SHEN, WU]
+  approved_baseline: {total: 143, stocks: 131, etfs: 6, indices: 5, futures: 1}
+  prior_stage_zero_baseline: {total: 145, stocks: 135}
   additions_require: GATE-0
   removals_require_preview: true
   removals_require_human: true
@@ -11,7 +24,39 @@ membership:
 
 normalization:
   preserve_source_value: true
-  canonical_markets: [CN, HK, US]
+  canonical_markets: [CN, HK, US, INDEX, FUTURE]
   canonical_asset_types: [STOCK, ETF, INDEX, FUTURES]
   duplicate_policy: merge_with_diagnostic
   invalid_symbol_status: SYMBOL_INVALID
+  rules:
+    wind_us_suffixes: [.O]
+    hk_suffix: .HK
+    hk_zero_pad_width: 4
+    cn_suffixes: [.SH, .SZ, .BJ]
+    index_suffixes: [.GI]
+    futures_suffixes: [.GFE]
+  index_symbols:
+    000001.SH: 000001.SS
+    000688.SH: 000688.SS
+    399001.SZ: 399001.SZ
+    399006.SZ: 399006.SZ
+    N225.GI: ^N225
+  futures_symbols: [LC.GFE]
+  etf_symbols: [SQQQ, 513120.SH, NVD, CANE, HARD, 7709.HK]
+  risk_warning_symbols: [600243.SH, 002055.SZ]
+
+symbol_resolutions:
+  version: "2026-08-16.2"
+  decision_record: "003"
+  aliases:
+    PLTZ: {resolved_to: PLTR, resolution_type: HUMAN_DECIDED, decided_at: "2026-08-15", decision_record: "001", note: "Excel name PALANTIR TECH; PLTZ is a short PLTR ETF."}
+    LG: {resolved_to: LPL, resolution_type: HUMAN_DECIDED, decided_at: "2026-08-15", decision_record: "001", note: "Excel name LG CORP; user selected the LPL ADR code."}
+    EGN: {resolved_to: ET, resolution_type: HUMAN_DECIDED, decided_at: "2026-08-16", decision_record: "003", note: "Excel name ENERGY TRANSFER; user visually confirmed ET in GATE-0 preview."}
+    LUC: {resolved_to: LCID, resolution_type: HUMAN_DECIDED, decided_at: "2026-08-16", decision_record: "003", note: "Excel name LUCID GROUP; user visually confirmed LCID in GATE-0 preview."}
+  name_corrections:
+    CRCL: {excel_name: CIRCOR INTL, verified_name: "Circle Internet Group, Inc.", resolution_type: HUMAN_DECIDED, decided_at: "2026-08-15", decision_record: "001"}
+  archived:
+    A26083.SZ: {excel_name: 西井科技, archived_at: "2026-08-15", reason: "Unrecognized listing code; user decided to remove it.", decision_record: "001", retain_research_records: true, resurface_if_reappears: true}
+    LAZR: {excel_name: LUMINAR TECH, archived_at: "2026-08-16", reason: "Original Luminar Technologies entered bankruptcy and delisted; user decided not to treat the recycled LAZR ETF symbol as the same entity.", decision_record: "002", entity_identifier: "LEGACY-ISSUER:LUMINAR-TECHNOLOGIES", listing_start_date: "2020-12-03", retain_research_records: true, resurface_if_reappears: true}
+
+known_unresolved_conflicts: {}

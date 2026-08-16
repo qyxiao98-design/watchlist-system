@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.qy.watchlist.health</string>
+  <key>ProgramArguments</key><array><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system/.venv/bin/python</string><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system/scripts/health_check.py</string></array>
+  <key>WorkingDirectory</key><string>/Users/xiaoqinyue/Desktop/投行研报/watchlist-system</string>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>0</integer></dict>
+</dict></plist>

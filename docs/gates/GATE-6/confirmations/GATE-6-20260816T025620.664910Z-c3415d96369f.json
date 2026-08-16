@@ -1,0 +1,159 @@
+{
+  "record_type": "gate_confirmation",
+  "report_id": "GATE-6-20260816T025620.664910Z-c3415d96369f",
+  "gate_id": "GATE-6",
+  "confirmed_by": "QY",
+  "confirmed_at": "2026-08-16T03:25:55.322682+00:00",
+  "original_json_sha256": "1fa5ca5bc5f8c71486bd941fdbf5d13739e6f051661cc482e1818f9c2713814c",
+  "original_markdown_sha256": "76061b4f527d26919730d53d4634a46f6d1b5b2ae6f544d49bd158e90a20eb9c",
+  "confirmed_result": {
+    "report_id": "GATE-6-20260816T025620.664910Z-c3415d96369f",
+    "gate_id": "GATE-6",
+    "gate_version": "2.0",
+    "executed_at": "2026-08-16T02:56:20.664910+00:00",
+    "input_summary": {
+      "item_count": 1,
+      "sources": [],
+      "time_range": {
+        "start": null,
+        "end": null
+      }
+    },
+    "contract": {
+      "fields": [
+        {
+          "name": "artifact",
+          "expected_types": [
+            "str"
+          ],
+          "required": true,
+          "allow_none": false
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "contract.artifact",
+        "passed": true,
+        "detail": "field artifact satisfied for 1 item(s)",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "P2.deliverables",
+        "passed": true,
+        "detail": "P2-1 through P2-14 delivery paths present; missing=[]",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B1.hk_calendar_v21",
+        "passed": true,
+        "detail": "B1a=51/52; B1b=35/35; B1c continuous observation initialized and non-blocking",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B2_B5_B6.official_coverage",
+        "passed": true,
+        "detail": "B2=100.00%; B5=100.00%; B6=100.00%",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B3.foreign_issuer_calendar",
+        "passed": true,
+        "detail": "B3a=17/17; B3b=17/17; B3c=17/17",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B4.original_inputs",
+        "passed": true,
+        "detail": "10/10 samples and 40/40 original inputs match; immutable record 002 contains user sign-off",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "GATE0.identity_and_confirmation",
+        "passed": true,
+        "detail": "GATE-0-20260816T025158.946412Z-305c71b13a9b: 9/9 checks passed; persisted human confirmation exists; active pool=143",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B9_B13.contract_tests",
+        "passed": true,
+        "detail": "66-test suite passed, including persistence, PIT, router tier, idempotence and circuit-breaker contracts",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "B14.no_ai_runtime",
+        "passed": true,
+        "detail": "daily-ingest, health and heartbeat scripts contain no AI client imports or calls",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "CODE.compile_and_diff",
+        "passed": true,
+        "detail": "Python compilation and Git whitespace checks passed",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "SECURITY.staged_snapshot",
+        "passed": true,
+        "detail": "staged snapshot contains no credential patterns, private spreadsheets or forbidden data artifacts",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "SCOPE.part2_only",
+        "passed": true,
+        "detail": "no front-end, API or scoring implementation in Part 2 staged snapshot; violations=[]",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      },
+      {
+        "name": "AUDIT.deviation_disclosure",
+        "passed": true,
+        "detail": "Part 2 self-check preserves active deviation disclosure and B1c/HK-B4 limitations",
+        "matched_items": [],
+        "failure_class": "DATA_AVAILABLE",
+        "failure_action": null
+      }
+    ],
+    "failure_counts": {
+      "RATE_LIMITED": 0,
+      "DATA_UNAVAILABLE": 0,
+      "BLOCKED": 0,
+      "SYMBOL_INVALID": 0,
+      "NOT_TESTED": 0,
+      "CHECK_ERROR": 0
+    },
+    "checks_passed": true,
+    "passed_checks": 13,
+    "total_checks": 13,
+    "configured_failure_action": "BLOCK",
+    "action_taken": null,
+    "requires_human": true,
+    "awaiting_human": false,
+    "confirmed_by": "QY",
+    "confirmed_at": "2026-08-16T03:25:55.322682+00:00",
+    "may_proceed": true
+  }
+}

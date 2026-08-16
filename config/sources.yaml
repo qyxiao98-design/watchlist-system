@@ -1,74 +1,75 @@
 schema_version: "1.0"
-config_version: "2026-08-15.2"
+config_version: "2026-08-15.3"
 effective_date: "2026-08-15"
 
 # Stage 0 fallback evidence verified on 2026-08-15:
 # - akshare_sina_us: 6/6 US symbols succeeded.
 # - akshare_sina_hk: 7/7 HK symbols succeeded.
-# - mootdx: 26/26 A-share symbols succeeded; akshare_sina is the established
-#   A-share Sina route and remains the configured current-price fallback.
+# - mootdx: 26/26 A-share symbols succeeded.
 
 policies:
   prefer_highest_tier: true
   allow_stale_value_fallback: false
   on_all_fail: MARK_PENDING
   t4_in_scoring: false
+  blocked_after_zero_success_requests: 100
+
+rate_limits:
+  yahoo_chart: {concurrency: 1, min_interval_seconds: 2.0, jitter_seconds: [0.5, 2.0], max_retries: 3, backoff: exponential}
+  yahoo_fundamentals_timeseries: {concurrency: 1, min_interval_seconds: 2.0, jitter_seconds: [0.5, 2.0], max_retries: 3, backoff: exponential}
+  finnhub: {concurrency: 1, min_interval_seconds: 2.05, jitter_seconds: [0.0, 0.25], max_retries: 3, backoff: exponential}
+  sec_edgar: {concurrency: 1, min_interval_seconds: 0.12, jitter_seconds: [0.0, 0.05], max_retries: 3, backoff: exponential}
+  hkexnews: {concurrency: 1, min_interval_seconds: 0.5, jitter_seconds: [0.0, 0.2], max_retries: 3, backoff: exponential}
+  cninfo: {concurrency: 1, min_interval_seconds: 0.5, jitter_seconds: [0.0, 0.2], max_retries: 3, backoff: exponential}
+  company_ir: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
+  company_disclosure: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
+  mootdx: {concurrency: 1, min_interval_seconds: 0.2, jitter_seconds: [0.0, 0.1], max_retries: 3, backoff: exponential}
+  akshare: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
+  akshare_sina: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
+  akshare_sina_hk: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
+  akshare_sina_us: {concurrency: 1, min_interval_seconds: 1.0, jitter_seconds: [0.0, 0.5], max_retries: 3, backoff: exponential}
 
 routes:
-  cn_current_price:
-    primary: {source: mootdx, tier: T3}
-    fallback: [{source: akshare_sina, tier: T3}]
-    on_all_fail: MARK_PENDING
+  cn_current_price: {primary: {source: mootdx, tier: T3}, fallback: [{source: akshare_sina, tier: T3}], on_all_fail: MARK_PENDING}
   cn_daily_bars:
     primary: {source: akshare_sina, tier: T3}
     fallback: [{source: mootdx, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
-  cn_financial_statements:
-    primary: {source: cninfo_or_exchange, tier: T1}
-    fallback: [{source: akshare, tier: T3}]
-    on_all_fail: MARK_PENDING
-  hk_current_price:
-    primary: {source: yahoo_chart, tier: T3}
-    fallback: [{source: akshare_sina_hk, tier: T3}]
-    on_all_fail: MARK_PENDING
+  cn_financial_statements: {primary: {source: cninfo, tier: T1}, fallback: [{source: akshare, tier: T3}], on_all_fail: MARK_PENDING}
+  cn_disclosure_date: {primary: {source: cninfo, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
+  hk_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [{source: akshare_sina_hk, tier: T3}], on_all_fail: MARK_PENDING}
   hk_daily_bars:
     primary: {source: yahoo_chart, tier: T3}
     fallback: [{source: akshare_sina_hk, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
-  hk_financial_statements:
-    primary: {source: hkexnews, tier: T1}
-    fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}]
-    on_all_fail: MARK_PENDING
-  us_current_price:
-    primary: {source: yahoo_chart, tier: T3}
-    fallback: [{source: akshare_sina_us, tier: T3}]
-    on_all_fail: MARK_PENDING
+  hk_financial_statements: {primary: {source: hkexnews, tier: T1}, fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}], on_all_fail: MARK_PENDING}
+  hk_disclosure_date: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
+  hk_earnings_calendar: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
+  us_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [{source: akshare_sina_us, tier: T3}], on_all_fail: MARK_PENDING}
   us_daily_bars:
     primary: {source: yahoo_chart, tier: T3}
     fallback: [{source: akshare_sina_us, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
-  us_financial_statements:
-    primary: {source: sec_edgar, tier: T1}
-    fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}]
-    on_all_fail: MARK_PENDING
-  us_earnings_calendar:
-    primary: {source: company_ir, tier: T2}
-    fallback: [{source: finnhub, tier: T3}]
-    on_all_fail: MARK_PENDING
-  us_eps_actual_vs_estimate:
-    primary: {source: company_disclosure, tier: T2}
-    fallback: [{source: finnhub, tier: T3}]
-    on_all_fail: MARK_PENDING
+  us_financial_statements: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}], on_all_fail: MARK_PENDING}
+  us_disclosure_date: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
+  us_earnings_calendar: {primary: {source: company_ir, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}
+  us_eps_actual_vs_estimate: {primary: {source: company_disclosure, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}
+  index_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
+  index_daily_bars: {primary: {source: yahoo_chart, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
+  future_current_price: {primary: {source: akshare, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
+  future_daily_bars: {primary: {source: akshare, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
 
 blocked_sources:
   yahoo_info:
     status: BLOCKED
+    interface_family: quoteSummary
     markets: [HK, US]
     fields: [company_profile, valuation_snapshot]
   yahoo_heavy_earnings_calendar_estimates:
     status: BLOCKED
+    interface_family: quoteSummary
     markets: [HK, US]
     fields: [earnings, calendar, estimates]

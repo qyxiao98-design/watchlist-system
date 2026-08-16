@@ -144,15 +144,15 @@ class GateReportWriter:
             "",
             "## Checks",
             "",
-            "| Rule | Result | Failure class | Matched items | Detail |",
-            "|---|---|---|---|---|",
+            "| Rule | Result | Failure class | Failure action | Matched items | Detail |",
+            "|---|---|---|---|---|---|",
         ]
         for check in payload["checks"]:
             matched = ", ".join(check["matched_items"]) or "-"
             detail = check["detail"].replace("|", "\\|")
             lines.append(
                 f"| {check['name']} | {'PASS' if check['passed'] else 'FAIL'} | "
-                f"{check['failure_class']} | {matched} | {detail} |"
+                f"{check['failure_class']} | {check.get('failure_action') or '-'} | {matched} | {detail} |"
             )
         lines.extend(["", "## Failure Classification", ""])
         for name, count in payload["failure_counts"].items():

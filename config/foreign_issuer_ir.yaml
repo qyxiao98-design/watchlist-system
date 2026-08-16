@@ -1,17 +1,22 @@
-schema_version: "1.0"
-config_version: "2026-08-15.1"
+schema_version: "1.1"
+config_version: "2026-08-15.3"
 effective_date: "2026-08-15"
 
 issuers:
-  NVO:
-    company: Novo Nordisk
-    ir_calendar_url: https://www.novonordisk.com/investors/financial-calendar.html/1000
-    tier: T2
-  STM:
-    company: STMicroelectronics
-    ir_calendar_url: https://investors.st.com/events-and-presentations
-    tier: T2
-  UMC:
-    company: United Microelectronics Corporation
-    ir_calendar_url: https://www.umc.com/en/IR_Event/ir_events
-    tier: T2
+  BNTX: {company: BioNTech, domicile: Germany, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investors.biontech.de/events-and-presentations", tier: T1}
+  CNQ: {company: Canadian Natural Resources, domicile: Canada, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.cnrl.com/investor-information/events", tier: T1}
+  FUTU: {company: Futu Holdings, domicile: Hong Kong, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://ir.futuholdings.com/events-and-presentations", tier: T1}
+  HIMX: {company: Himax Technologies, domicile: Taiwan, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.himax.com.tw/investors/events/", tier: T1}
+  HSAI: {company: Hesai Group, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investor.hesaitech.com/events-and-presentations", tier: T1}
+  IBN: {company: ICICI Bank, domicile: India, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.icicibank.com/about-us/ir", tier: T1}
+  JKS: {company: JinkoSolar, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://ir.jinkosolar.com/events-and-presentations", tier: T1}
+  KC: {company: Kingsoft Cloud, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://ir.ksyun.com/events-and-presentations", tier: T1}
+  LEGN: {company: Legend Biotech, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investors.legendbiotech.com/events-and-presentations", tier: T1}
+  MMYT: {company: MakeMyTrip, domicile: Mauritius, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investors.makemytrip.com/events-and-presentations", tier: T1}
+  NVO: {company: Novo Nordisk, domicile: Denmark, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.novonordisk.com/investors/financial-calendar.html", tier: T1}
+  NXPI: {company: NXP Semiconductors, domicile: Netherlands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investors.nxp.com/events-and-presentations", tier: T1}
+  PONY: {company: Pony AI, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://ir.pony.ai/events-and-presentations", tier: T1}
+  SE: {company: Sea Limited, domicile: Singapore, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.sea.com/investor/events", tier: T1}
+  STM: {company: STMicroelectronics, domicile: Switzerland, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://investors.st.com/events-and-presentations", tier: T1}
+  UMC: {company: United Microelectronics, domicile: Taiwan, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://www.umc.com/en/IR_Event/ir_events", tier: T1}
+  VNET: {company: VNET Group, domicile: Cayman Islands, method: sec_6k_8k, next_method: estimated_sec_cadence, ir_calendar_url: "https://ir.vnet.com/events-and-presentations", tier: T1}

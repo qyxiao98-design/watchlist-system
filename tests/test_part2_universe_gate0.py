@@ -1,0 +1,120 @@
+from datetime import datetime, timezone
+from pathlib import Path
+
+from src.gates.gate0 import UniverseGate
+from src.ingest.universe import UniverseBuildResult, UniverseBuilder, UniverseRecord
+from src.ingest.warehouse import Warehouse
+
+
+def record(symbol="AAPL"):
+    return UniverseRecord(
+        symbol=symbol,
+        source_values=(symbol,),
+        name="Apple",
+        market="US",
+        asset_type="STOCK",
+        watchers=("SHEN",),
+        source_files=("SHEN.xlsx",),
+        yfinance_symbol=symbol,
+        entity_identifier="SEC-CIK:0000320193",
+        listing_start_date="1980-12-12",
+    )
+
+
+class FakeBuilder:
+    def __init__(self, result):
+        self.result = result
+
+    def build(self):
+        return self.result
+
+
+def clean_build(*, conflicts=()):
+    return UniverseBuildResult(
+        records=[record()],
+        file_summaries=[{
+            "label": "SHEN", "path": "/tmp/SHEN.xlsx", "source_file": "SHEN.xlsx",
+            "row_count": 1, "readable": True, "error": None,
+        }],
+        conflicts=list(conflicts),
+    )
+
+
+def test_actual_excel_union_matches_approved_baseline():
+    result = UniverseBuilder().build()
+    assert len(result.records) == 143
+    assert result.asset_type_counts == {"ETF": 6, "FUTURES": 1, "INDEX": 5, "STOCK": 131}
+    assert result.conflicts == []
+    records = {item.symbol: item for item in result.records}
+    assert "LAZR" not in records
+    assert records["HARD"].asset_type == "ETF"
+    assert [(item["watcher"], item["symbol"]) for item in result.duplicates] == [("WU", "SIRI")]
+    overlaps = {item.symbol: item.watcher_label for item in result.records if len(item.watchers) > 1}
+    assert overlaps == {"1086.HK": "SHEN / WU", "6996.HK": "SHEN / WU", "COIN": "SHEN / WU"}
+
+
+def test_gate0_run_has_six_sections_and_never_writes(tmp_path):
+    warehouse = Warehouse(tmp_path / "data")
+    gate = UniverseGate(
+        builder=FakeBuilder(clean_build()), warehouse=warehouse,
+        report_root=tmp_path / "gates",
+    )
+    result = gate.run(executed_at=datetime(2026, 8, 15, tzinfo=timezone.utc))
+    assert result.awaiting_human
+    assert not result.may_proceed
+    assert warehouse.active_symbols() == []
+    preview = gate._load_preview(result.report_id)
+    assert set(preview["sections"]) == {
+        "A_summary", "B_additions", "C_removals", "D_new_conflicts",
+        "E_inferred_visual_confirmation", "F_automatic_actions",
+    }
+
+
+def test_gate0_confirm_is_the_only_write_path(tmp_path):
+    warehouse = Warehouse(tmp_path / "data")
+    gate = UniverseGate(
+        builder=FakeBuilder(clean_build()), warehouse=warehouse,
+        report_root=tmp_path / "gates",
+    )
+    result = gate.run(executed_at=datetime(2026, 8, 15, tzinfo=timezone.utc))
+    confirmed = gate.confirm(
+        result.report_id, confirmed_by="QY",
+        confirmed_at=datetime(2026, 8, 15, 1, tzinfo=timezone.utc),
+    )
+    assert confirmed.may_proceed
+    assert [item["symbol"] for item in warehouse.active_symbols()] == ["AAPL"]
+
+
+def test_gate0_conflict_remains_blocked_even_after_confirmation(tmp_path):
+    warehouse = Warehouse(tmp_path / "data")
+    conflict = {"symbol": "LAZR", "watcher": "WU", "excel_name": "LUMINAR TECH"}
+    gate = UniverseGate(
+        builder=FakeBuilder(clean_build(conflicts=[conflict])), warehouse=warehouse,
+        report_root=tmp_path / "gates",
+    )
+    result = gate.run(executed_at=datetime(2026, 8, 15, tzinfo=timezone.utc))
+    confirmed = gate.confirm(
+        result.report_id, confirmed_by="QY",
+        confirmed_at=datetime(2026, 8, 15, 1, tzinfo=timezone.utc),
+    )
+    assert not confirmed.may_proceed
+    assert warehouse.active_symbols() == []
+
+
+def test_human_decided_aliases_and_archived_items_stay_visible():
+    result = UniverseBuilder().build()
+    assert result.inferred_items == []
+    records = {item.symbol: item for item in result.records}
+    assert records["ET"].resolution_type == "HUMAN_DECIDED"
+    assert records["LCID"].resolution_type == "HUMAN_DECIDED"
+    archived = {item["symbol"]: item for item in result.archived_hits}
+    assert set(archived) == {"A26083.SZ", "LAZR"}
+    assert "曾于 2026-08-15 被移出" in archived["A26083.SZ"]["warning"]
+    assert "曾于 2026-08-16 被移出" in archived["LAZR"]["warning"]
+
+
+def test_confirmed_dual_listings_share_entity_but_keep_two_symbols():
+    result = UniverseBuilder().build()
+    records = {item.symbol: item for item in result.records}
+    assert records["603993.SH"].entity_id == records["3993.HK"].entity_id == "CMOC"
+    assert records["2026.HK"].entity_id == records["PONY"].entity_id == "PONY_AI"
