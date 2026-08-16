@@ -1,10 +1,17 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T4
 industry: 新能源制造
 industry_key: new_energy_manufacturing
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {valuation: 0.20, unit_economics: 0.25, demand: 0.20, quality: 0.15, technical: 0.10, risk: 0.10}
+  HK: {valuation: 0.20, unit_economics: 0.25, demand: 0.20, quality: 0.15, technical: 0.10, risk: 0.10}
+  CN: {valuation: 0.20, unit_economics: 0.25, demand: 0.20, quality: 0.15, technical: 0.10, risk: 0.10}
+factors: [valuation.pb_percentile.v1, valuation.ps_percentile.v1, quality.gross_margin_trend.v1, quality.fcf_conversion.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
+disabled_factors:
+  valuation.peg.v1: "cyclical manufacturing"
+conditional_factors:
+  valuation.pe_percentile.v1: "four consecutive profitable quarters"

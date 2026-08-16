@@ -1,0 +1,38 @@
+schema_version: "1.0"
+config_version: "2026-08-16.1"
+effective_date: "2026-08-16"
+
+sample_size:
+  normal_minimum: 100
+  caution_minimum: 30
+category_coverage:
+  minimum_for_weight: 0.50
+core_completeness:
+  watch_cap_below: 0.60
+  watch_cap_label: Watch
+  neutral_cap_below: 0.30
+  neutral_cap_label: Neutral
+  labels_blocked_by_watch_cap: [Strong Buy, Buy]
+rating_bands:
+  bands:
+    - {minimum: 75, label: Strong Buy, color: green}
+    - {minimum: 60, label: Buy, color: teal}
+    - {minimum: 45, label: Watch, color: yellow}
+    - {minimum: 0, label: Neutral, color: grey}
+  p1_label: Avoid
+  p1_color: red
+  non_advisory: true
+risk_deductions:
+  default: 0
+  per_trigger: 10
+  trigger_score_below: 25
+  minimum_final_score: 0
+p1:
+  accrual_ratio_abnormal: 0.10
+  cash_runway_months: {T2A: 12, T9: 18}
+  dilution_12m: {default: 0.20, T2A: 0.20, T9: 0.25}
+  liquidity_floor: {CN: 10000000, HK: 5000000, US: 1000000}
+  digital_assets:
+    mnav_maximum: 2.0
+    crypto_30d_drawdown: -0.30
+    convertible_maturity_months: 12

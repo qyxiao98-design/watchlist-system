@@ -1,10 +1,14 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T5
 industry: 电力与公用事业
 industry_key: power_utilities
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {valuation: 0.25, cash_dividend: 0.25, operations: 0.20, quality: 0.15, technical: 0.05, risk: 0.10}
+  HK: {valuation: 0.25, cash_dividend: 0.25, operations: 0.20, quality: 0.15, technical: 0.05, risk: 0.10}
+  CN: {valuation: 0.25, cash_dividend: 0.25, operations: 0.20, quality: 0.15, technical: 0.05, risk: 0.10}
+factors: [valuation.pb_percentile.v1, valuation.ev_ebitda.v1, quality.roe_ttm.v2, quality.roic.v1, quality.shareholder_yield.v1, technical.relative_strength_30d.v1, risk.net_debt_ebitda.v1]
+disabled_factors: {}

@@ -1,10 +1,16 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T6
 industry: 金融
 industry_key: financials
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {valuation: 0.30, environment: 0.25, quality: 0.20, capital: 0.15, technical: 0.05, risk: 0.05}
+  HK: {valuation: 0.30, environment: 0.25, quality: 0.20, capital: 0.15, technical: 0.05, risk: 0.05}
+  CN: {valuation: 0.30, environment: 0.25, quality: 0.20, capital: 0.15, technical: 0.05, risk: 0.05}
+factors: [valuation.pb_percentile.v1, valuation.pe_percentile.v1, quality.roe_ttm.v2, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
+disabled_factors:
+  valuation.dcf.v1: "free cash flow is not meaningful for financial institutions"
+  quality.fcf_conversion.v1: "free cash flow is not meaningful for financial institutions"

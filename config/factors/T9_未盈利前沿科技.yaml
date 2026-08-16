@@ -1,10 +1,19 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T9
 industry: 未盈利前沿科技
 industry_key: preprofit_frontier_tech
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {cash_safety: 0.30, milestones: 0.30, revenue_validation: 0.20, technical: 0.10, risk: 0.10}
+  HK: {cash_safety: 0.30, milestones: 0.30, revenue_validation: 0.20, technical: 0.10, risk: 0.10}
+  CN: {cash_safety: 0.30, milestones: 0.30, revenue_validation: 0.20, technical: 0.10, risk: 0.10}
+factors: [risk.cash_runway_months.v1, risk.dilution_12m.v1, valuation.ps_percentile.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
+disabled_factors:
+  valuation.pe_percentile.v1: "pre-profit"
+  valuation.peg.v1: "pre-profit"
+  valuation.pb_percentile.v1: "pre-profit"
+  valuation.ev_ebitda.v1: "pre-profit"
+  valuation.dcf.v1: "pre-profit and Part 4"

@@ -1,13 +1,38 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
-status: skeleton
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
+status: active
 
 rules:
   thresholds_from_config_only: true
   missing_values: null
   t4_allowed_in_calculation: false
   point_in_time_required: true
+  factor_weighting: equal_within_category
 
-factors: []
-disabled_factors: []
+factors:
+  valuation.pe_percentile.v1: {category: valuation, direction: lower_is_better}
+  valuation.pb_percentile.v1: {category: valuation, direction: lower_is_better}
+  valuation.ps_percentile.v1: {category: valuation, direction: lower_is_better}
+  valuation.ev_ebitda.v1: {category: valuation, direction: lower_is_better}
+  quality.roe_ttm.v2: {category: quality, direction: higher_is_better}
+  quality.roic.v1: {category: quality, direction: higher_is_better}
+  quality.gross_margin_trend.v1: {category: quality, direction: higher_is_better}
+  quality.accrual_ratio.v1: {category: quality, direction: lower_is_better}
+  quality.shareholder_yield.v1: {category: quality, direction: higher_is_better}
+  quality.fcf_conversion.v1: {category: quality, direction: higher_is_better}
+  technical.momentum_12_1.v1: {category: technical, direction: higher_is_better}
+  technical.residual_momentum.v1: {category: technical, direction: higher_is_better}
+  technical.relative_strength_30d.v1: {category: technical, direction: higher_is_better}
+  technical.dist_52w_high.v1: {category: technical, direction: higher_is_better}
+  technical.crowding.v1: {category: technical, direction: lower_is_better}
+  flow.turnover_20d.v1: {category: flow, direction: higher_is_better}
+  flow.northbound_20d.v1: {category: flow, direction: higher_is_better}
+  flow.margin_balance_change.v1: {category: flow, direction: higher_is_better}
+  risk.net_debt_ebitda.v1: {category: risk, direction: lower_is_better}
+  risk.dilution_12m.v1: {category: risk, direction: lower_is_better}
+  risk.liquidity_floor.v1: {category: risk, direction: higher_is_better}
+  risk.cash_runway_months.v1: {category: cash_safety, direction: higher_is_better}
+  risk.audit_flag.v1: {category: risk, direction: lower_is_better}
+  risk.lockup_expiry.v1: {category: risk, direction: lower_is_better}
+disabled_factors: {}

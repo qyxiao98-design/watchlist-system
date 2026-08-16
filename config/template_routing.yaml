@@ -1,0 +1,144 @@
+schema_version: "1.0"
+config_version: "2026-08-16.1"
+effective_date: "2026-08-16"
+
+digital_assets: [BMNR, CLSK, COIN, CRCL, MARA, MSTR, SBET]
+
+industry_to_template:
+  semiconductor_electronics: T1
+  biotech_pharma: T2B
+  nonferrous_mining_energy_chemicals: T3
+  new_energy_manufacturing: T4
+  power_utilities: T5
+  financials: T6
+  internet_software: T7
+  digital_assets: T8
+  preprofit_frontier_tech: T9
+  consumer_retail: T10A
+  agriculture_cyclical: T3
+
+manual_overrides:
+  000408.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Approved universe company is a lithium and potash resource producer."}
+  002055.SZ: {template: T1, industry: semiconductor_electronics, reason: "Approved universe company is an electronics connector manufacturer."}
+  002264.SZ: {template: T10A, industry: consumer_retail, reason: "Approved universe company is a retail and e-commerce operator."}
+  002466.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Lithium resource cycle framework specified by Part 3."}
+  002475.SZ: {template: T1, industry: semiconductor_electronics, reason: "Electronic components and assembly manufacturer."}
+  002714.SZ: {template: T3, industry: agriculture_cyclical, reason: "Agriculture subprofile is explicitly routed to T3 by Part 3."}
+  002837.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Thermal-management equipment manufacturer."}
+  300257.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Industrial equipment manufacturer."}
+  300308.SZ: {template: T1, industry: semiconductor_electronics, reason: "Optical communications hardware manufacturer."}
+  300487.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Specialty materials and adsorption resin producer."}
+  300631.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Industrial membrane materials and process company."}
+  300710.SZ: {template: T1, industry: semiconductor_electronics, reason: "Communications transmission equipment manufacturer."}
+  300750.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Battery manufacturer."}
+  600030.SH: {template: T6, industry: financials, reason: "Securities broker."}
+  600089.SH: {template: T4, industry: new_energy_manufacturing, reason: "Power equipment manufacturer."}
+  600115.SH: {template: T10A, industry: consumer_retail, reason: "Consumer transportation operator; closest configured operating template."}
+  600172.SH: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Industrial materials producer."}
+  600243.SH: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "ST materials company; audit/ST risk remains a separate P1 input."}
+  600645.SH: {template: T2B, industry: biotech_pharma, reason: "Life-science and cell-therapy company."}
+  601020.SH: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company."}
+  601318.SH: {template: T6, industry: financials, reason: "Insurance and financial services group."}
+  601899.SH: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company."}
+  601995.SH: {template: T6, industry: financials, reason: "Securities broker."}
+  603993.SH: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company and confirmed A/H pair."}
+  688002.SH: {template: T1, industry: semiconductor_electronics, reason: "Infrared semiconductor hardware company."}
+  688981.SH: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor foundry."}
+  0013.HK: {template: T2B, industry: biotech_pharma, reason: "Biopharmaceutical company."}
+  0189.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Fluorochemical producer."}
+  0196.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Oilfield equipment company."}
+  0241.HK: {template: T7, industry: internet_software, reason: "Digital healthcare platform."}
+  0297.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Fertilizer producer."}
+  0388.HK: {template: T6, industry: financials, reason: "Exchange operator."}
+  0700.HK: {template: T7, industry: internet_software, reason: "Internet platform."}
+  0763.HK: {template: T1, industry: semiconductor_electronics, reason: "Telecommunications hardware company."}
+  0836.HK: {template: T5, industry: power_utilities, reason: "Power operator."}
+  0909.HK: {template: T7, industry: internet_software, reason: "Cloud software company."}
+  1033.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Oilfield services company."}
+  1086.HK: {template: T10A, industry: consumer_retail, reason: "Branded juvenile-products company."}
+  1093.HK: {template: T2B, industry: biotech_pharma, reason: "Profitable pharmaceutical company."}
+  1133.HK: {template: T4, industry: new_energy_manufacturing, reason: "Electrical equipment manufacturer; Part 3 excludes it from utility operators."}
+  1152.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Negative-profit non-biotech fallback until four-quarter facts are loaded."}
+  1208.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company."}
+  1258.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Nonferrous mining company."}
+  1415.HK: {template: T1, industry: semiconductor_electronics, reason: "Electronic components manufacturer."}
+  1515.HK: {template: T2B, industry: biotech_pharma, reason: "Healthcare services company."}
+  1610.HK: {template: T3, industry: agriculture_cyclical, reason: "Agriculture subprofile is explicitly routed to T3."}
+  1799.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Current Part 2 TTM loss; automatic four-quarter override remains preferred when available."}
+  1801.HK: {template: T2B, industry: biotech_pharma, reason: "Commercial-stage biopharmaceutical company."}
+  1811.HK: {template: T5, industry: power_utilities, reason: "Renewable power operator."}
+  1833.HK: {template: T7, industry: internet_software, reason: "Digital healthcare platform."}
+  1877.HK: {template: T2A, industry: biotech_pharma, reason: "Part 2 identifies a negative-profit biotechnology issuer."}
+  1898.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Coal producer."}
+  1981.HK: {template: T10A, industry: consumer_retail, reason: "Consumer-facing operating company; explicit manual classification."}
+  2026.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Autonomous-driving pre-profit company specified by Part 3."}
+  2171.HK: {template: T2A, industry: biotech_pharma, reason: "Pre-profit cell-therapy biotechnology company."}
+  2256.HK: {template: T2A, industry: biotech_pharma, reason: "Pre-profit biotechnology company."}
+  2259.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Gold mining company."}
+  2276.HK: {template: T10A, industry: consumer_retail, reason: "Optical consumer-products company."}
+  2357.HK: {template: T4, industry: new_energy_manufacturing, reason: "Aviation equipment manufacturer."}
+  2600.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Aluminum producer."}
+  2675.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Pre-profit surgical-robot company."}
+  2722.HK: {template: T4, industry: new_energy_manufacturing, reason: "Industrial equipment manufacturer; Part 3 excludes it from utilities."}
+  2727.HK: {template: T4, industry: new_energy_manufacturing, reason: "Industrial equipment manufacturer; Part 3 excludes it from utilities."}
+  3277.HK: {template: T1, industry: semiconductor_electronics, reason: "Imaging semiconductor company."}
+  3320.HK: {template: T2B, industry: biotech_pharma, reason: "Pharmaceutical distributor and manufacturer."}
+  3323.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Current Part 2 TTM loss; automatic four-quarter override remains preferred."}
+  3800.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Current Part 2 TTM loss; automatic four-quarter override remains preferred."}
+  3833.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company."}
+  3898.HK: {template: T4, industry: new_energy_manufacturing, reason: "Railway electrical equipment manufacturer."}
+  3899.HK: {template: T4, industry: new_energy_manufacturing, reason: "Energy equipment manufacturer."}
+  3933.HK: {template: T2B, industry: biotech_pharma, reason: "Pharmaceutical company."}
+  3983.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Fertilizer producer."}
+  3993.HK: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Mining company and confirmed A/H pair."}
+  6996.HK: {template: T2A, industry: biotech_pharma, reason: "Pre-profit biotechnology company."}
+  9896.HK: {template: T10A, industry: consumer_retail, reason: "Branded retailer."}
+  9926.HK: {template: T2A, industry: biotech_pharma, reason: "Part 2 identifies a negative-profit biotechnology issuer."}
+  9988.HK: {template: T7, industry: internet_software, reason: "Internet platform."}
+  9992.HK: {template: T10A, industry: consumer_retail, reason: "Branded consumer company."}
+  AAPL: {template: T1, industry: semiconductor_electronics, reason: "Consumer electronics hardware company."}
+  ABSI: {template: T2A, industry: biotech_pharma, reason: "Pre-profit biotechnology company."}
+  AMZN: {template: T7, industry: internet_software, reason: "Internet and cloud platform."}
+  AVGO: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company."}
+  AVNT: {template: T2B, industry: biotech_pharma, reason: "Life-science tools and materials company."}
+  BNTX: {template: T2A, industry: biotech_pharma, reason: "Current loss-making biotechnology company."}
+  BXMT: {template: T6, industry: financials, reason: "Mortgage finance company."}
+  CDNS: {template: T7, industry: internet_software, reason: "Electronic-design software company."}
+  CMI: {template: T4, industry: new_energy_manufacturing, reason: "Industrial equipment manufacturer."}
+  CNQ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Oil and gas producer."}
+  ET: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Energy infrastructure operator."}
+  FUTU: {template: T6, industry: financials, reason: "Online broker."}
+  GOOGL: {template: T7, industry: internet_software, reason: "Internet platform."}
+  HIMX: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company."}
+  HSAI: {template: T9, industry: preprofit_frontier_tech, reason: "Pre-profit lidar company."}
+  IBN: {template: T6, industry: financials, reason: "Bank."}
+  INTC: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company; financial override applies if four consecutive losses are supplied."}
+  JKS: {template: T4, industry: new_energy_manufacturing, reason: "Solar manufacturer."}
+  KC: {template: T7, industry: internet_software, reason: "Cloud software company."}
+  KLAC: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor equipment company."}
+  LCID: {template: T9, industry: preprofit_frontier_tech, reason: "Pre-profit electric-vehicle company specified by Part 3."}
+  LEGN: {template: T2A, industry: biotech_pharma, reason: "Pre-profit biotechnology company."}
+  LPL: {template: T9, industry: preprofit_frontier_tech, reason: "Loss-making company explicitly cited by Part 3."}
+  MDB: {template: T7, industry: internet_software, reason: "Database software company."}
+  META: {template: T7, industry: internet_software, reason: "Internet platform."}
+  MMYT: {template: T10A, industry: consumer_retail, reason: "Consumer travel platform."}
+  MRNA: {template: T2A, industry: biotech_pharma, reason: "Loss-making biotechnology company explicitly cited by Part 3."}
+  MSFT: {template: T7, industry: internet_software, reason: "Software and cloud company."}
+  MU: {template: T1, industry: semiconductor_electronics, reason: "Memory semiconductor company."}
+  NVAX: {template: T2A, industry: biotech_pharma, reason: "Pre-profit biotechnology company."}
+  NVDA: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company."}
+  NVO: {template: T2B, industry: biotech_pharma, reason: "Profitable pharmaceutical company."}
+  NXPI: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company."}
+  OUST: {template: T9, industry: preprofit_frontier_tech, reason: "Pre-profit lidar company."}
+  PFE: {template: T2B, industry: biotech_pharma, reason: "Profitable pharmaceutical company."}
+  PLTR: {template: T7, industry: internet_software, reason: "Software company."}
+  PONY: {template: T9, industry: preprofit_frontier_tech, reason: "Autonomous-driving pre-profit company specified by Part 3."}
+  SE: {template: T7, industry: internet_software, reason: "Internet platform."}
+  SIRI: {template: T10A, industry: consumer_retail, reason: "Consumer media subscription company."}
+  SMCI: {template: T1, industry: semiconductor_electronics, reason: "Server hardware company."}
+  SMR: {template: T9, industry: preprofit_frontier_tech, reason: "Pre-profit advanced nuclear company."}
+  STM: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor company."}
+  TSLA: {template: T4, industry: new_energy_manufacturing, reason: "Electric-vehicle and energy manufacturer."}
+  UMC: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor foundry."}
+  VNET: {template: T7, industry: internet_software, reason: "Data-center and cloud infrastructure company."}
+  VRT: {template: T4, industry: new_energy_manufacturing, reason: "Power and thermal infrastructure equipment company."}

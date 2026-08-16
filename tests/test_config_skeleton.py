@@ -35,10 +35,10 @@ def test_stage_zero_source_routes_and_blocked_yahoo_are_recorded():
     assert payload["blocked_sources"]["yahoo_info"]["status"] == "BLOCKED"
 
 
-def test_ten_industry_factor_skeletons_exist():
+def test_ten_industry_factor_templates_are_active():
     templates = sorted(path for path in (CONFIG_ROOT / "factors").glob("T*.yaml"))
     assert len(templates) == 10
-    assert all(load(path)["status"] == "skeleton" for path in templates)
+    assert all(load(path)["status"] == "active" for path in templates)
 
 
 def test_industry_templates_match_holdings_derived_specification():

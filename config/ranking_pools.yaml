@@ -1,0 +1,40 @@
+schema_version: "1.0"
+config_version: "2026-08-16.1"
+effective_date: "2026-08-16"
+
+sample_rules:
+  normal_minimum: 100
+  caution_minimum: 30
+  below_caution_action: UNAVAILABLE_AND_REDISTRIBUTE
+  caution_label: "样本量偏小(N={sample_size})"
+
+separation_rules:
+  markets_independent: true
+  templates_independent: true
+  primary_scope: all_industries_within_market_and_template
+  secondary_scope: same_industry_within_market_and_template
+
+markets:
+  CN:
+    selected_level: L3
+    selected_pool: cn_watchlist_same_template
+    source_artifact: phase0_zero_cost/results_v2/a_share_selfbuilt_valuation.csv
+    l1_status: UNAVAILABLE
+    l2_status: UNAVAILABLE
+  HK:
+    selected_level: L3
+    selected_pool: hk_watchlist_same_template
+    source_artifact: phase0_zero_cost/results_v2/global_current_selfbuilt_valuation.csv
+    l1_status: UNAVAILABLE
+    l2_status: UNAVAILABLE
+  US:
+    selected_level: L3
+    selected_pool: us_watchlist_same_template
+    source_artifact: phase0_zero_cost/results_v2/global_current_selfbuilt_valuation.csv
+    l1_status: UNAVAILABLE
+    l2_status: UNAVAILABLE
+
+validation_evidence:
+  report: docs/排名池验证报告.md
+  phase0_us_akshare_attempts: 4
+  live_validation_date: "2026-08-16"

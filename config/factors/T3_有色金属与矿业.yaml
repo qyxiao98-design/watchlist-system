@@ -1,10 +1,18 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T3
 industry: 有色金属与矿业
 industry_key: nonferrous_mining
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {valuation: 0.25, commodity_cycle: 0.30, quality: 0.15, technical: 0.15, risk: 0.15}
+  HK: {valuation: 0.25, commodity_cycle: 0.30, quality: 0.15, technical: 0.15, risk: 0.15}
+  CN: {valuation: 0.25, commodity_cycle: 0.30, quality: 0.15, technical: 0.15, risk: 0.15}
+factors: [valuation.pb_percentile.v1, quality.roic.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1, risk.net_debt_ebitda.v1]
+disabled_factors:
+  valuation.pe_percentile.v1: "cycle-top inversion"
+  valuation.peg.v1: "cycle-top inversion"
+  valuation.pe_ttm.v2: "cycle-top inversion"
+inputs_only: [LC.GFE]

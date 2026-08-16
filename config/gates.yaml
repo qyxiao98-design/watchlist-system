@@ -46,14 +46,28 @@ gates:
     location: L2_internal
     on_failure: BLOCK
     requires_human: true
-    checks: []
+    checks:
+      - {name: spec.method_id_complete, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: spec.input_traceable, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: spec.pit_in_derivation, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: spec.percentile_type_declared, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: spec.ranking_pool_declared, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: spec.negative_handling, failure_class: CHECK_ERROR, action: BLOCK}
   GATE-3:
     name: scoring_gate
     version: "1.0"
     location: L3_to_L4
     on_failure: DEGRADE
     requires_human: false
-    checks: []
+    checks:
+      - {name: score.ledger_complete, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: score.drill_down_intact, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: score.template_routed, failure_class: SYMBOL_INVALID, action: BLOCK}
+      - {name: score.disabled_factors_respected, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: score.weight_sums_to_one, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: score.ranking_pool_declared, failure_class: DATA_UNAVAILABLE, action: DEGRADE}
+      - {name: score.completeness_cap_applied, failure_class: DATA_UNAVAILABLE, action: DEGRADE}
+      - {name: score.p1_override, failure_class: CHECK_ERROR, action: BLOCK}
   GATE-4:
     name: assumption_gate
     version: "1.0"

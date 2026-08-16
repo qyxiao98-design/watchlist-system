@@ -19,4 +19,4 @@
 
 T2 必须保留 `T2A_biotech_preprofit` 与 `T2B_pharma_profitable` 两档；T10 必须保留 `T10A_brand_consumer` 与 `T10B_agriculture_cyclical` 两档。
 
-`factors`、`disabled_factors`、阈值和权重目前均为 Part 1 骨架。Part 3 填充时，必须按规范关闭不适用因子，尤其是数字资产、未盈利公司以及有色矿业和农牧周期标的的传统盈利估值因子。任何分类、命名或字段语义变更，都必须先进入阶段自检报告的“主动声明”并经过人工确认。
+Part 3 已将十类模板切换为 `active`：类别权重按 CN/HK/US 分市场配置，类内因子等权，禁用因子必须保留理由。Part 4 的预期差、DCF/SOTP 仍未实现，其预留权重按配置比例重分配。任何分类、命名或字段语义变更，都必须先进入阶段自检报告的“主动声明”并经过人工确认。

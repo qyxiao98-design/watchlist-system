@@ -1,10 +1,20 @@
 schema_version: "1.0"
-template_version: "2026-08-15.2"
-effective_date: "2026-08-15"
+template_version: "2026-08-16.1"
+effective_date: "2026-08-16"
 template_id: T8
 industry: 数字资产关联
 industry_key: digital_assets
 inherits: _base.yaml
-status: skeleton
-factors: []
-disabled_factors: []
+status: active
+market_weights:
+  US: {mnav: 0.35, per_share_crypto: 0.25, financing: 0.20, crypto_momentum: 0.10, risk: 0.10}
+  HK: {mnav: 0.35, per_share_crypto: 0.25, financing: 0.20, crypto_momentum: 0.10, risk: 0.10}
+  CN: {mnav: 0.35, per_share_crypto: 0.25, financing: 0.20, crypto_momentum: 0.10, risk: 0.10}
+factors: [technical.relative_strength_30d.v1, flow.turnover_20d.v1, risk.dilution_12m.v1]
+disabled_factors:
+  valuation.pe_percentile.v1: "crypto proxy"
+  valuation.peg.v1: "crypto proxy"
+  valuation.pb_percentile.v1: "crypto proxy"
+  valuation.ps_percentile.v1: "crypto proxy, except platform subtype under explicit future config"
+  valuation.ev_ebitda.v1: "crypto proxy"
+  valuation.dcf.v1: "crypto proxy"
