@@ -91,7 +91,7 @@ def test_live_actual_excel_union_matches_approved_baseline():
         )
     assert len(result.records) == 194
     assert result.asset_type_counts == {"ETF": 6, "FUTURES": 1, "INDEX": 5, "STOCK": 182}
-    assert {item["symbol"] for item in result.conflicts} == {"300209.SZ", "PLTR"}
+    assert result.conflicts == []
     records = {item.symbol: item for item in result.records}
     assert "LAZR" not in records
     assert records["HARD"].asset_type == "ETF"

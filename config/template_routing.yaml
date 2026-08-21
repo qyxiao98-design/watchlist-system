@@ -1,6 +1,6 @@
 schema_version: "1.0"
-config_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+config_version: "2026-08-20.2"
+effective_date: "2026-08-20"
 
 digital_assets: [BMNR, CLSK, COIN, CRCL, MARA, MSTR, SBET]
 
@@ -18,6 +18,7 @@ industry_to_template:
   agriculture_cyclical: T3
 
 manual_overrides:
+  300209.SZ: {template: T7, industry: internet_software, reason: "Current issuer name is Xingyun Technology; official 2026 disclosures identify cross-border e-commerce, supply-chain and computing-service operations. T7 is the closest configured operating template."}
   000725.SZ: {template: T1, industry: semiconductor_electronics, reason: "Display-panel semiconductor manufacturer in AUG."}
   000938.SZ: {template: T1, industry: semiconductor_electronics, reason: "Enterprise computing and network hardware issuer in AUG."}
   000977.SZ: {template: T1, industry: semiconductor_electronics, reason: "Server hardware issuer in AUG."}

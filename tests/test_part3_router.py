@@ -62,6 +62,15 @@ def test_manual_override_applies_only_after_financial_and_digital_rules():
     assert result.reason
 
 
+def test_xingyun_technology_uses_current_business_route():
+    result = TemplateRouter().route(
+        RoutingFacts("300209.SZ", "CN", "STOCK")
+    )
+    assert result.template_id == "T7"
+    assert result.stage == "STEP_4_MANUAL_OVERRIDE"
+    assert result.manual_override_applied
+
+
 def test_non_equity_assets_are_explicit_reference_inputs():
     result = TemplateRouter().route(RoutingFacts("LC.GFE", "FUTURE", "FUTURES"))
     assert result.routed
