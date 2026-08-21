@@ -5,7 +5,12 @@ import pytest
 from src.core.calendar import CalendarDateFact, CalendarDateType
 from src.core.value import Tier
 from src.gates.gate0 import UniverseGate
-from src.ingest.adapters.official import HkexNewsAdapter, _assemble_sec_ttm
+from src.ingest.adapters.official import (
+    HkexNewsAdapter,
+    _assemble_sec_ttm,
+    _corresponding_equity_entries,
+)
+from src.ingest.adapters.base import SourceError
 from src.ingest.universe import UniverseBuildResult, UniverseRecord
 from src.ingest.warehouse import Warehouse
 
@@ -117,3 +122,26 @@ def test_sec_ttm_uses_annual_plus_current_ytd_less_prior_ytd():
     assert item["end"] == "2026-06-30"
     assert value == 120
     assert accessions == ["annual", "quarter", "quarter"]
+
+
+def test_sec_equity_pair_uses_corresponding_prior_period():
+    entries = [
+        {"end": "2025-06-28", "val": 80, "accn": "old", "form": "10-Q", "filed": "2025-08-01"},
+        {"end": "2026-06-27", "val": 120, "accn": "new", "form": "10-Q", "filed": "2026-08-01"},
+        {"end": "2026-03-28", "val": 110, "accn": "q1", "form": "10-Q", "filed": "2026-05-01"},
+    ]
+
+    ending, beginning = _corresponding_equity_entries(entries)
+
+    assert ending["val"] == 120
+    assert beginning["val"] == 80
+
+
+def test_sec_equity_pair_does_not_fallback_to_latest_equity():
+    entries = [
+        {"end": "2026-03-28", "val": 110, "accn": "q1", "form": "10-Q", "filed": "2026-05-01"},
+        {"end": "2026-06-27", "val": 120, "accn": "new", "form": "10-Q", "filed": "2026-08-01"},
+    ]
+
+    with pytest.raises(SourceError, match="beginning equity"):
+        _corresponding_equity_entries(entries)

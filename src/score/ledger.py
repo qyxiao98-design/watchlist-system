@@ -108,13 +108,14 @@ class ScoreLedger:
             f"- Research rating: `{self.rating}` (non-advisory)",
             f"- Core completeness: `{self.core_completeness:.1%}`",
             "",
-            "| Category | Factor | 打分方式 | Raw | Percentile type | Pool (N) | Percentile | Score | Weight | Contribution | Status |",
-            "|---|---|---|---:|---|---|---:|---:|---:|---:|---|",
+            "| Category | Factor | 打分方式 | Raw | Source | Tier | Percentile type | Pool (N) | Percentile | Score | Weight | Contribution | Status |",
+            "|---|---|---|---:|---|---|---|---|---:|---:|---:|---:|---|",
         ]
         for row in self.rows:
             pool = f"{row.ranking_pool} ({row.sample_size})" if row.ranking_pool else "-"
             lines.append(
                 f"| {row.category} | `{row.factor_id}` | {row.scoring_method} | {row.raw_value.value} | "
+                f"{row.raw_value.source} | {row.raw_value.tier.value} | "
                 f"{row.percentile_type or '-'} | {pool} | {row.percentile.value} | "
                 f"{row.factor_score.value} | {row.factor_weight:.4f} | "
                 f"{row.contribution.value} | {row.status} |"

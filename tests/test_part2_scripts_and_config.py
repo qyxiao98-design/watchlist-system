@@ -20,6 +20,16 @@ def test_part2_configs_are_versioned_and_all_routes_avoid_quote_summary():
     assert "quotesummary" not in str(routes).lower()
 
 
+def test_yahoo_financial_fallbacks_are_declared_partial():
+    sources = yaml.safe_load((Path("config") / "sources.yaml").read_text(encoding="utf-8"))
+    for market in ("hk", "us"):
+        fallback = sources["routes"][f"{market}_financial_statements"]["fallback"]
+        yahoo = next(item for item in fallback if item["source"] == "yahoo_fundamentals_timeseries")
+        assert yahoo["tier"] == "T3"
+        assert yahoo["capability"] == "T3-partial"
+        assert yahoo["scope"] == "selected_line_items"
+
+
 def test_universe_uses_environment_directory_and_relative_filenames():
     payload = yaml.safe_load((Path("config") / "universe.yaml").read_text(encoding="utf-8"))
 

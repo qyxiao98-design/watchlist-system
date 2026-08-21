@@ -65,6 +65,19 @@ def test_weight_redistribution_balances_ledger_and_preserves_drilldown():
     assert all(row.drill_down_intact for row in ledger.rows)
 
 
+def test_ledger_markdown_displays_factor_source_tier():
+    ledger = ScoreEngine().score(
+        symbol="NVDA", market="US", template_id="T1",
+        factors=(factor("quality.fcf_conversion.v1", "quality", 0.8),),
+        as_of=AS_OF,
+    )
+
+    markdown = ledger.to_markdown()
+
+    assert "| Source | Tier |" in markdown
+    assert "| fixture | T2 |" in markdown
+
+
 def test_p1_forces_avoid_but_keeps_numeric_score():
     ledger = ScoreEngine().score(
         symbol="TEST",

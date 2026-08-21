@@ -1,6 +1,6 @@
 schema_version: "1.0"
-config_version: "2026-08-15.3"
-effective_date: "2026-08-15"
+config_version: "2026-08-20.1"
+effective_date: "2026-08-20"
 
 # Stage 0 fallback evidence verified on 2026-08-15:
 # - akshare_sina_us: 6/6 US symbols succeeded.
@@ -44,7 +44,12 @@ routes:
     fallback: [{source: akshare_sina_hk, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
-  hk_financial_statements: {primary: {source: hkexnews, tier: T1}, fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}], on_all_fail: MARK_PENDING}
+  hk_financial_statements:
+    primary: {source: hkexnews, tier: T1, capability: official_filing}
+    fallback:
+      - {source: company_ir, tier: T2, capability: company_filing}
+      - {source: yahoo_fundamentals_timeseries, tier: T3, capability: T3-partial, scope: selected_line_items}
+    on_all_fail: MARK_PENDING
   hk_disclosure_date: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
   hk_earnings_calendar: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
   us_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [{source: akshare_sina_us, tier: T3}], on_all_fail: MARK_PENDING}
@@ -53,7 +58,12 @@ routes:
     fallback: [{source: akshare_sina_us, tier: T3}]
     on_all_fail: MARK_PENDING
     storage_fields: [open_raw, high_raw, low_raw, close_raw, open_qfq, high_qfq, low_qfq, close_qfq]
-  us_financial_statements: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}, {source: yahoo_fundamentals_timeseries, tier: T3}], on_all_fail: MARK_PENDING}
+  us_financial_statements:
+    primary: {source: sec_edgar, tier: T1, capability: companyfacts_xbrl}
+    fallback:
+      - {source: company_ir, tier: T2, capability: company_filing}
+      - {source: yahoo_fundamentals_timeseries, tier: T3, capability: T3-partial, scope: selected_line_items}
+    on_all_fail: MARK_PENDING
   us_disclosure_date: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
   us_earnings_calendar: {primary: {source: company_ir, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}
   us_eps_actual_vs_estimate: {primary: {source: company_disclosure, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}

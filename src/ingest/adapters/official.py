@@ -54,6 +54,7 @@ class SecEdgarAdapter(Adapter):
         self.session.headers.update(self.headers)
         self._ticker_map: dict[str, str] | None = None
         self._submissions_cache: dict[str, dict[str, Any]] = {}
+        self._companyfacts_cache: dict[str, dict[str, Any]] = {}
         self._earnings_cache: dict[str, list[CalendarDateFact]] = {}
 
     def _cik(self, symbol: str) -> str:
@@ -71,7 +72,10 @@ class SecEdgarAdapter(Adapter):
         return cik
 
     def fetch_one(self, symbol: str, field: str, **kwargs: Any) -> Value:
-        if field in {"net_income", "revenue", "equity", "shares"}:
+        if field in {
+            "net_income", "revenue", "equity", "equity_begin", "shares",
+            "operating_cash_flow", "capital_expenditure",
+        }:
             return self._company_fact(symbol, field)
         if field not in {"disclosure_date", "actual_disclosure_date"}:
             raise SourceError(f"unsupported SEC field: {field}", FailureClass.DATA_UNAVAILABLE)
@@ -259,14 +263,19 @@ class SecEdgarAdapter(Adapter):
     def _company_fact(self, symbol: str, field: str) -> Value:
         cik = self._cik(symbol)
         url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-        response = self.session.get(url, timeout=30)
-        response.raise_for_status()
-        facts = response.json().get("facts", {})
+        if symbol not in self._companyfacts_cache:
+            response = self.session.get(url, timeout=30)
+            response.raise_for_status()
+            self._companyfacts_cache[symbol] = response.json()
+        facts = self._companyfacts_cache[symbol].get("facts", {})
         candidates = {
             "net_income": (("us-gaap", "NetIncomeLoss"), ("us-gaap", "ProfitLoss")),
             "revenue": (("us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax"), ("us-gaap", "Revenues"), ("us-gaap", "SalesRevenueNet")),
             "equity": (("us-gaap", "StockholdersEquity"), ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")),
-            "shares": (("dei", "EntityCommonStockSharesOutstanding"), ("us-gaap", "CommonStocksIncludingAdditionalPaidInCapital")),
+            "equity_begin": (("us-gaap", "StockholdersEquity"), ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")),
+            "shares": (("dei", "EntityCommonStockSharesOutstanding"), ("us-gaap", "CommonStockSharesOutstanding")),
+            "operating_cash_flow": (("us-gaap", "NetCashProvidedByUsedInOperatingActivities"),),
+            "capital_expenditure": (("us-gaap", "PaymentsToAcquirePropertyPlantAndEquipment"),),
         }[field]
         entries = None
         for taxonomy, concept in candidates:
@@ -287,8 +296,12 @@ class SecEdgarAdapter(Adapter):
         ]
         if not periodic:
             raise SourceError(f"SEC companyfacts has no periodic {field}", FailureClass.DATA_UNAVAILABLE)
-        if field == "net_income":
+        if field in {"net_income", "revenue", "operating_cash_flow", "capital_expenditure"}:
             item, value, component_accessions = _assemble_sec_ttm(periodic)
+        elif field == "equity_begin":
+            _, item = _corresponding_equity_entries(periodic)
+            value = float(item["val"])
+            component_accessions = [str(item.get("accn", ""))]
         else:
             item = max(periodic, key=lambda value: (value["filed"], value["end"]))
             value = float(item["val"])
@@ -301,13 +314,53 @@ class SecEdgarAdapter(Adapter):
         return Value(
             value, self.source_id, self.tier, date.fromisoformat(item["end"]),
             utc_now(), (
-                "financial.net_income.ttm_assembled.v1:"
+                f"financial.{field}.ttm_assembled.v1:"
                 + ",".join(component_accessions)
-                if field == "net_income" else f"financial.{field}.reported.v1"
+                if field in {"net_income", "revenue", "operating_cash_flow", "capital_expenditure"}
+                else f"financial.{field}.reported.v1"
             ),
             currency=(None if field == "shares" else selected_unit if len(str(selected_unit)) == 3 else None),
             unit="shares" if field == "shares" else str(selected_unit), source_url=source_url,
         )
+
+
+def _corresponding_equity_entries(
+    entries: list[dict[str, Any]], *, tolerance_days: int = 45,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return end and one-year-prior equity facts from reported fiscal dates."""
+
+    if not entries:
+        raise SourceError("SEC companyfacts has no equity facts", FailureClass.DATA_UNAVAILABLE)
+    by_end: dict[str, dict[str, Any]] = {}
+    for item in entries:
+        end = str(item["end"])
+        prior = by_end.get(end)
+        if prior is None or str(item["filed"]) > str(prior["filed"]):
+            by_end[end] = item
+    ending = max(by_end.values(), key=lambda item: (item["end"], item["filed"]))
+    ending_date = date.fromisoformat(str(ending["end"]))
+    try:
+        target = ending_date.replace(year=ending_date.year - 1)
+    except ValueError:
+        target = ending_date.replace(year=ending_date.year - 1, day=28)
+    candidates = [
+        item for item in by_end.values()
+        if date.fromisoformat(str(item["end"])) < ending_date
+        and abs((date.fromisoformat(str(item["end"])) - target).days) <= tolerance_days
+    ]
+    if not candidates:
+        raise SourceError(
+            "SEC companyfacts lacks corresponding beginning equity",
+            FailureClass.DATA_UNAVAILABLE,
+        )
+    beginning = min(
+        candidates,
+        key=lambda item: (
+            abs((date.fromisoformat(str(item["end"])) - target).days),
+            -date.fromisoformat(str(item["filed"])).toordinal(),
+        ),
+    )
+    return ending, beginning
 
 
 def _assemble_sec_ttm(entries: list[dict[str, Any]]) -> tuple[dict[str, Any], float, list[str]]:

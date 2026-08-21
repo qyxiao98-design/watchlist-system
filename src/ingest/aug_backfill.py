@@ -12,6 +12,7 @@ from typing import Any, Iterable
 import pandas as pd
 import requests
 
+from src.core.value import Tier, Value
 from src.ingest.adapters.market import enforce_yahoo_boundary
 from src.ingest.router import Router
 from src.ingest.universe import UniverseRecord
@@ -56,6 +57,8 @@ class BackfillCoverage:
     share_series: bool
     selfbuilt_valuation: bool
     disclosure_date: bool
+    financial_statement_tier: str | None
+    financial_statement_scope: str | None
     failure_class: str | None
     error: str | None
 
@@ -169,6 +172,8 @@ class IncrementalAugCollector:
                     "field": field, "as_of_date": point.get("asOfDate"),
                     "period_type": point.get("periodType"), "currency": point.get("currencyCode"),
                     "value": (point.get("reportedValue") or {}).get("raw"),
+                    "source": "Yahoo fundamentals-timeseries", "tier": "T3",
+                    "capability": "T3-partial", "scope": "selected_line_items",
                 })
         return pd.DataFrame(rows)
 
@@ -179,6 +184,81 @@ class IncrementalAugCollector:
             statements[statement] = self._yahoo_timeseries(symbol, annual)
         components = self._yahoo_timeseries(symbol, GLOBAL_COMPONENT_FIELDS)
         return statements, components
+
+    @staticmethod
+    def _fact_frame(values: dict[str, Value | None]) -> pd.DataFrame:
+        rows = []
+        for field, value in values.items():
+            if value is None:
+                continue
+            if value.source == "sec_edgar":
+                capability, scope = "companyfacts_xbrl", "selected_xbrl_concepts"
+            elif value.source == "yahoo_fundamentals_timeseries":
+                capability, scope = "T3-partial", "selected_line_items"
+            else:
+                capability, scope = "selected_line_items", "selected_line_items"
+            rows.append({
+                "field": field, "as_of_date": value.as_of.isoformat(),
+                "period_type": "TTM" if ".ttm_" in value.method else "REPORTED",
+                "currency": value.currency, "value": value.value,
+                "source": value.source, "tier": value.tier.value,
+                "capability": capability, "scope": scope,
+                "method": value.method, "source_url": value.source_url,
+            })
+        return pd.DataFrame(rows)
+
+    def fetch_us_statements(self, symbol: str) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+        """Use SEC companyfacts first; Router may fall back only for unresolved fields."""
+
+        values: dict[str, Value | None] = {}
+        for field in (
+            "net_income", "revenue", "equity_begin", "equity", "shares",
+            "operating_cash_flow", "capital_expenditure",
+        ):
+            value = self.router.fetch(
+                "US", "financial_statements", [symbol], adapter_field=field,
+            ).get(symbol)
+            values[field] = value if value is not None and value.source == "sec_edgar" else None
+        statements = {
+            "income_statement": self._fact_frame({
+                "trailingNetIncome": values["net_income"],
+                "trailingTotalRevenue": values["revenue"],
+            }),
+            "balance_sheet": self._fact_frame({
+                "quarterlyStockholdersEquity": values["equity_begin"],
+                "quarterlyCommonStockEquity": values["equity"],
+                "quarterlyOrdinarySharesNumber": values["shares"],
+            }),
+            "cash_flow": self._fact_frame({
+                "trailingOperatingCashFlow": values["operating_cash_flow"],
+                "trailingCapitalExpenditure": values["capital_expenditure"],
+            }),
+        }
+        components = pd.concat(
+            [statements["income_statement"], statements["balance_sheet"]],
+            ignore_index=True,
+        )
+        return statements, components
+
+    def fetch_hk_filing_manifest(self, symbol: str) -> dict[str, Any]:
+        """Locate the latest official HKEX results filing before using partial fallbacks."""
+
+        adapter = self.router.adapters.get("hkexnews")
+        if adapter is None or not hasattr(adapter, "actual_results_notices"):
+            raise RuntimeError("HKEXnews adapter is unavailable")
+        notices = adapter.actual_results_notices(symbol)
+        if not notices:
+            raise RuntimeError("HKEXnews has no results filing")
+        notice = notices[0]
+        return {
+            "ticker": symbol,
+            "published_at": str(notice.get("DATE_TIME")),
+            "title": str(notice.get("LONG_TEXT", "")),
+            "source": "hkexnews",
+            "tier": "T1",
+            "source_url": "https://www1.hkexnews.hk" + str(notice["FILE_LINK"]),
+            "parse_status": "LOCATED_NOT_PARSED",
+        }
 
     def fetch_cn_statements(self, symbol: str) -> dict[str, pd.DataFrame]:
         import akshare as ak
@@ -192,6 +272,10 @@ class IncrementalAugCollector:
         ):
             self._wait()
             output[statement] = ak.stock_financial_report_sina(stock=code, symbol=label)
+            output[statement]["source"] = "AkShare/Sina"
+            output[statement]["tier"] = "T3"
+            output[statement]["capability"] = "complete_table"
+            output[statement]["scope"] = "reported_statement_table"
         return output
 
     def fetch_cn_shares(self, symbol: str) -> pd.DataFrame:
@@ -210,6 +294,33 @@ class IncrementalAugCollector:
         candidates["as_of_date"] = pd.to_datetime(candidates["as_of_date"], errors="coerce")
         return candidates.sort_values("as_of_date").iloc[-1]
 
+    @staticmethod
+    def _ttm_equity_pair(
+        frame: pd.DataFrame, ending_as_of: str | pd.Timestamp | None, *fields: str,
+    ) -> tuple[pd.Series | None, pd.Series | None]:
+        """Return corresponding beginning/end equity; never substitute latest-only equity."""
+
+        if frame.empty or ending_as_of is None:
+            return None, None
+        candidates = frame.loc[frame["field"].isin(fields) & frame["value"].notna()].copy()
+        candidates["as_of_date"] = pd.to_datetime(candidates["as_of_date"], errors="coerce")
+        candidates = candidates.dropna(subset=["as_of_date"]).sort_values("as_of_date")
+        ending_date = pd.Timestamp(ending_as_of)
+        ending = candidates.loc[candidates["as_of_date"] <= ending_date]
+        if ending.empty:
+            return None, None
+        ending = ending.iloc[-1]
+        target = pd.Timestamp(ending["as_of_date"]) - pd.DateOffset(years=1)
+        prior = candidates.loc[candidates["as_of_date"] < pd.Timestamp(ending["as_of_date"])].copy()
+        if prior.empty:
+            return None, ending
+        prior["distance_days"] = (prior["as_of_date"] - target).abs().dt.days
+        prior = prior.loc[prior["distance_days"] <= 45]
+        if prior.empty:
+            return None, ending
+        beginning = prior.sort_values(["distance_days", "as_of_date"]).iloc[0]
+        return beginning, ending
+
     def _fx(self, source: str | None, target: str | None) -> float | None:
         if not source or not target:
             return None
@@ -227,12 +338,14 @@ class IncrementalAugCollector:
 
     def build_global_valuation(
         self, record: UniverseRecord, history: pd.DataFrame, price_currency: str | None,
-        components: pd.DataFrame,
+        components: pd.DataFrame, *, financial_source: str = "Yahoo fundamentals-timeseries",
+        financial_tier: str = "T3-partial", financial_scope: str = "selected_line_items",
     ) -> dict[str, Any]:
         net = self._latest_component(components, "trailingNetIncomeCommonStockholders", "trailingNetIncome")
         revenue = self._latest_component(components, "trailingTotalRevenue")
-        equity = self._latest_component(
-            components, "quarterlyStockholdersEquity", "quarterlyCommonStockEquity",
+        equity_begin, equity = self._ttm_equity_pair(
+            components, net["as_of_date"] if net is not None else None,
+            "quarterlyStockholdersEquity", "quarterlyCommonStockEquity",
             "annualStockholdersEquity", "annualCommonStockEquity",
         )
         shares = self._latest_component(
@@ -251,22 +364,41 @@ class IncrementalAugCollector:
         net_value = float(net["value"]) if net is not None else None
         revenue_value = float(revenue["value"]) if revenue is not None else None
         equity_value = float(equity["value"]) if equity is not None else None
+        equity_begin_value = float(equity_begin["value"]) if equity_begin is not None else None
+        average_equity = (
+            (equity_begin_value + equity_value) / 2
+            if equity_begin_value is not None and equity_value is not None else None
+        )
         return {
             "ticker": record.symbol, "market": record.market, "price": price,
             "price_currency": price_currency, "financial_currency": financial_currency,
             "fx_to_financial_currency": conversion, "shares": share_value,
             "net_income_ttm": net_value, "revenue_ttm": revenue_value,
             "parent_equity": equity_value, "market_cap_selfbuilt": market_cap,
+            "roe_beginning_equity": equity_begin_value,
+            "roe_ending_equity": equity_value,
+            "roe_average_equity": average_equity,
+            "roe_beginning_equity_date": (
+                pd.Timestamp(equity_begin["as_of_date"]).date().isoformat()
+                if equity_begin is not None else None
+            ),
+            "roe_ending_equity_date": (
+                pd.Timestamp(equity["as_of_date"]).date().isoformat()
+                if equity is not None else None
+            ),
             "pe_ttm_selfbuilt": market_cap / net_value if market_cap is not None and net_value and net_value > 0 else None,
             "pb_selfbuilt": market_cap / equity_value if market_cap is not None and equity_value and equity_value > 0 else None,
             "ps_ttm_selfbuilt": market_cap / revenue_value if market_cap is not None and revenue_value and revenue_value > 0 else None,
-            "roe_selfbuilt": net_value / equity_value if net_value is not None and equity_value else None,
+            "roe_selfbuilt": net_value / average_equity if net_value is not None and average_equity else None,
             "pe_status": "NUMERIC" if net_value is not None and net_value > 0 else "NOT_MEANINGFUL_NEGATIVE_EARNINGS" if net_value is not None else "DATA_UNAVAILABLE",
             "financial_as_of_date": max(
                 (str(item["as_of_date"]) for item in (net, revenue, equity, shares) if item is not None),
                 default=None,
             ),
-            "method": "selfbuilt.trailing_income_revenue.latest_equity_shares.v1",
+            "financial_statement_source": financial_source,
+            "financial_statement_tier": financial_tier,
+            "financial_statement_scope": financial_scope,
+            "method": "selfbuilt.trailing_income_revenue.average_equity_shares.v2",
         }
 
     @staticmethod
@@ -361,6 +493,50 @@ class IncrementalAugCollector:
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_parquet(path, index=False)
 
+    @staticmethod
+    def _statement_coverage_eligible(frame: pd.DataFrame) -> bool:
+        if frame.empty:
+            return False
+        capabilities = set(frame.get("capability", pd.Series(dtype="object")).dropna().astype(str))
+        complete_capabilities = {
+            "companyfacts_xbrl", "complete_table", "official_filing", "company_filing",
+        }
+        return bool(capabilities) and capabilities.issubset(complete_capabilities)
+
+    @staticmethod
+    def _financial_provenance(
+        statements: dict[str, pd.DataFrame],
+    ) -> tuple[str | None, str | None, str | None]:
+        sources: set[str] = set()
+        tiers: set[str] = set()
+        capabilities: set[str] = set()
+        scopes: set[str] = set()
+        for frame in statements.values():
+            if frame.empty:
+                continue
+            sources.update(frame.get("source", pd.Series(dtype="object")).dropna().astype(str))
+            tiers.update(frame.get("tier", pd.Series(dtype="object")).dropna().astype(str))
+            capabilities.update(frame.get("capability", pd.Series(dtype="object")).dropna().astype(str))
+            scopes.update(frame.get("scope", pd.Series(dtype="object")).dropna().astype(str))
+        source = " + ".join(sorted(sources)) or None
+        if "T3-partial" in capabilities:
+            tier = "T3-partial"
+        elif len(tiers) == 1:
+            tier = next(iter(tiers))
+        else:
+            tier = max(tiers, default=None)
+        if len(scopes) == 1:
+            scope = next(iter(scopes))
+        elif scopes:
+            scope = " + ".join(sorted(scopes))
+        elif len(capabilities) == 1:
+            scope = next(iter(capabilities))
+        elif capabilities:
+            scope = " + ".join(sorted(capabilities))
+        else:
+            scope = None
+        return source, tier, scope
+
     def collect_one(self, record: UniverseRecord) -> tuple[BackfillCoverage, dict[str, Any] | None]:
         status = {key: False for key in (
             "price_history", "income_statement", "balance_sheet", "cash_flow",
@@ -373,6 +549,9 @@ class IncrementalAugCollector:
         statements: dict[str, pd.DataFrame] = {}
         components = pd.DataFrame()
         shares = pd.DataFrame()
+        financial_tier: str | None = None
+        financial_scope: str | None = None
+        financial_source: str | None = None
         try:
             history, price_currency = self.fetch_history(record)
             status["price_history"] = not history.empty
@@ -387,7 +566,31 @@ class IncrementalAugCollector:
                 status["share_series"] = not shares.empty
                 if status["share_series"]:
                     self._write_frame(self.output_dir / "share_series" / f"{record.symbol}.parquet", shares)
+            elif record.market == "US":
+                statements, components = self.fetch_us_statements(record.symbol)
+                if any(frame.empty for frame in statements.values()):
+                    fallback_statements, fallback_components = self.fetch_global_statements(record.yfinance_symbol or record.symbol)
+                    for name, frame in statements.items():
+                        if frame.empty:
+                            statements[name] = fallback_statements[name]
+                    if components.empty:
+                        components = fallback_components
+                status["share_series"] = self._latest_component(
+                    components, "quarterlyOrdinarySharesNumber", "quarterlyShareIssued",
+                    "annualOrdinarySharesNumber", "annualShareIssued",
+                ) is not None
+                if not components.empty:
+                    self._write_frame(self.output_dir / "share_series" / f"{record.symbol}.parquet", components)
             else:
+                try:
+                    manifest = self.fetch_hk_filing_manifest(record.symbol)
+                    filing_dir = self.output_dir / "financials" / record.symbol
+                    filing_dir.mkdir(parents=True, exist_ok=True)
+                    pd.DataFrame([manifest]).to_csv(
+                        filing_dir / "official_filing_manifest.csv", index=False,
+                    )
+                except Exception as exc:
+                    errors.append(f"hkex_filing:{type(exc).__name__}:{exc}")
                 statements, components = self.fetch_global_statements(record.yfinance_symbol or record.symbol)
                 status["share_series"] = self._latest_component(
                     components, "quarterlyOrdinarySharesNumber", "quarterlyShareIssued",
@@ -395,9 +598,10 @@ class IncrementalAugCollector:
                 ) is not None
                 if not components.empty:
                     self._write_frame(self.output_dir / "share_series" / f"{record.symbol}.parquet", components)
+            financial_source, financial_tier, financial_scope = self._financial_provenance(statements)
             for name, frame in statements.items():
-                status[name] = not frame.empty
-                if status[name]:
+                status[name] = self._statement_coverage_eligible(frame)
+                if not frame.empty:
                     self._write_frame(self.output_dir / "financials" / record.symbol / f"{name}.parquet", frame)
         except Exception as exc:
             errors.append(f"financials:{type(exc).__name__}:{exc}")
@@ -405,7 +609,12 @@ class IncrementalAugCollector:
             if record.market == "CN" and not history.empty and statements and not shares.empty:
                 valuation = self.build_cn_valuation(record, history, statements, shares)
             elif record.market != "CN" and not history.empty and not components.empty:
-                valuation = self.build_global_valuation(record, history, price_currency, components)
+                valuation = self.build_global_valuation(
+                    record, history, price_currency, components,
+                    financial_source=financial_source or "unknown",
+                    financial_tier=financial_tier or "T3-partial",
+                    financial_scope=financial_scope or "selected_line_items",
+                )
             if valuation is not None:
                 status["selfbuilt_valuation"] = any(
                     valuation.get(field) is not None
@@ -429,6 +638,8 @@ class IncrementalAugCollector:
             failure_class = "RATE_LIMITED" if "429" in lowered else "NETWORK_UNAVAILABLE" if "resolve" in lowered or "connection" in lowered else "DATA_UNAVAILABLE"
         return BackfillCoverage(
             record.symbol, record.market, **status,
+            financial_statement_tier=financial_tier,
+            financial_statement_scope=financial_scope,
             failure_class=failure_class, error=" | ".join(errors) or None,
         ), valuation
 
