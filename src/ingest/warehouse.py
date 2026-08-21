@@ -176,6 +176,27 @@ class Warehouse:
                     disclosure_date TEXT,
                     UNIQUE(symbol, field, as_of, fetched, source, method)
                 );
+                CREATE TABLE IF NOT EXISTS imported_valuation_snapshot (
+                    snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    symbol TEXT NOT NULL,
+                    as_of TEXT NOT NULL,
+                    current_price REAL,
+                    currency TEXT,
+                    pe_ttm REAL,
+                    pb_mrq REAL,
+                    ps_ttm REAL,
+                    eps_ttm REAL,
+                    peg REAL,
+                    forecast_net_income_yoy REAL,
+                    financial_basis TEXT NOT NULL,
+                    remark TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    tier TEXT NOT NULL,
+                    source_file TEXT NOT NULL,
+                    row_number INTEGER NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    UNIQUE(symbol, as_of, source, source_file)
+                );
                 CREATE TABLE IF NOT EXISTS universe_confirmations (
                     report_id TEXT PRIMARY KEY,
                     confirmed_by TEXT NOT NULL,
@@ -342,6 +363,10 @@ class Warehouse:
     ) -> int:
         if not isinstance(value, Value):
             raise TypeError("warehouse facts must be Value objects; bare scalars are forbidden")
+        if value.source == "AUG_excel":
+            raise ValueError(
+                "AUG imported valuation is T3 comparison data and cannot enter fact_values"
+            )
         if used_on is not None and disclosure_date is not None and used_on < disclosure_date:
             raise ValueError("PIT violation: fact used before its actual disclosure date")
         record = value.to_record()
@@ -362,6 +387,46 @@ class Warehouse:
                 ),
             )
             return int(cursor.lastrowid)
+
+    def persist_imported_valuation_snapshot(self, snapshot: Mapping[str, Any]) -> int:
+        """Store AUG comparison values outside the authoritative fact layer."""
+
+        if snapshot.get("source") != "AUG_excel" or snapshot.get("tier") != "T3":
+            raise ValueError("imported valuation snapshots must be source=AUG_excel and tier=T3")
+        required = {"symbol", "as_of", "source_file", "row_number", "financial_basis", "remark"}
+        missing = sorted(key for key in required if key not in snapshot)
+        if missing:
+            raise ValueError(f"imported valuation snapshot missing fields: {missing}")
+        fetched_at = datetime.now(timezone.utc).isoformat()
+        fields = (
+            "symbol", "as_of", "current_price", "currency", "pe_ttm", "pb_mrq",
+            "ps_ttm", "eps_ttm", "peg", "forecast_net_income_yoy", "financial_basis",
+            "remark", "source", "tier", "source_file", "row_number",
+        )
+        values = [snapshot.get(field) for field in fields]
+        with self.connect() as connection:
+            cursor = connection.execute(
+                f"""
+                INSERT INTO imported_valuation_snapshot({','.join(fields)},fetched_at)
+                VALUES ({','.join('?' for _ in fields)},?)
+                ON CONFLICT(symbol,as_of,source,source_file) DO UPDATE SET
+                    current_price=excluded.current_price,currency=excluded.currency,
+                    pe_ttm=excluded.pe_ttm,pb_mrq=excluded.pb_mrq,ps_ttm=excluded.ps_ttm,
+                    eps_ttm=excluded.eps_ttm,peg=excluded.peg,
+                    forecast_net_income_yoy=excluded.forecast_net_income_yoy,
+                    financial_basis=excluded.financial_basis,remark=excluded.remark,
+                    row_number=excluded.row_number,fetched_at=excluded.fetched_at
+                """,
+                (*values, fetched_at),
+            )
+            return int(cursor.lastrowid)
+
+    def imported_valuation_snapshots(self) -> list[dict[str, Any]]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM imported_valuation_snapshot ORDER BY financial_basis,symbol"
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def read_value(self, fact_id: int) -> Value:
         with self.connect() as connection:

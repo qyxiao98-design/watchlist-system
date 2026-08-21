@@ -1,6 +1,6 @@
-schema_version: "1.0"
-template_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+schema_version: "1.1"
+template_version: "2026-08-20.1"
+effective_date: "2026-08-20"
 status: active
 
 rules:
@@ -9,30 +9,109 @@ rules:
   t4_allowed_in_calculation: false
   point_in_time_required: true
   factor_weighting: equal_within_category
+  time_series_minimum_observations: 250
+  cross_sectional_reference_only: true
 
 factors:
-  valuation.pe_percentile.v1: {category: valuation, direction: lower_is_better}
-  valuation.pb_percentile.v1: {category: valuation, direction: lower_is_better}
-  valuation.ps_percentile.v1: {category: valuation, direction: lower_is_better}
-  valuation.ev_ebitda.v1: {category: valuation, direction: lower_is_better}
-  quality.roe_ttm.v2: {category: quality, direction: higher_is_better}
-  quality.roic.v1: {category: quality, direction: higher_is_better}
-  quality.gross_margin_trend.v1: {category: quality, direction: higher_is_better}
-  quality.accrual_ratio.v1: {category: quality, direction: lower_is_better}
-  quality.shareholder_yield.v1: {category: quality, direction: higher_is_better}
-  quality.fcf_conversion.v1: {category: quality, direction: higher_is_better}
-  technical.momentum_12_1.v1: {category: technical, direction: higher_is_better}
-  technical.residual_momentum.v1: {category: technical, direction: higher_is_better}
-  technical.relative_strength_30d.v1: {category: technical, direction: higher_is_better}
-  technical.dist_52w_high.v1: {category: technical, direction: higher_is_better}
-  technical.crowding.v1: {category: technical, direction: lower_is_better}
-  flow.turnover_20d.v1: {category: flow, direction: higher_is_better}
-  flow.northbound_20d.v1: {category: flow, direction: higher_is_better}
-  flow.margin_balance_change.v1: {category: flow, direction: higher_is_better}
-  risk.net_debt_ebitda.v1: {category: risk, direction: lower_is_better}
-  risk.dilution_12m.v1: {category: risk, direction: lower_is_better}
-  risk.liquidity_floor.v1: {category: risk, direction: higher_is_better}
-  risk.cash_runway_months.v1: {category: cash_safety, direction: higher_is_better}
-  risk.audit_flag.v1: {category: risk, direction: lower_is_better}
-  risk.lockup_expiry.v1: {category: risk, direction: lower_is_better}
+  valuation.pe_percentile.v1: {category: valuation, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 5, minimum_observations: 250, exclude_negative: true, cross_sectional_reference: true}
+  valuation.pb_percentile.v1: {category: valuation, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 5, minimum_observations: 250, exclude_negative: true, cross_sectional_reference: true}
+  valuation.ps_percentile.v1: {category: valuation, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 5, minimum_observations: 250, exclude_negative: true, cross_sectional_reference: true}
+  valuation.ev_ebitda.v1: {category: valuation, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 5, minimum_observations: 250, exclude_negative: true}
+  valuation.mnav_premium.v1:
+    category: mnav
+    direction: lower_is_better
+    scoring_method: threshold_band
+    bands:
+      - {max_exclusive: 1.0, score: 100, basis: "Part3-r2 2.3: mNAV below 1.0"}
+      - {min_inclusive: 1.0, max_inclusive: 1.3, score: 75, basis: "Part3-r2 2.3: mNAV 1.0-1.3"}
+      - {min_exclusive: 1.3, max_inclusive: 2.0, score: 40, basis: "Part3-r2 2.3: mNAV 1.3-2.0"}
+      - {min_exclusive: 2.0, score: 0, p1: true, basis: "Part3-r2 2.3: mNAV above 2.0 is P1"}
+  quality.roe_ttm.v2: {category: quality, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: true, cross_sectional_reference: true}
+  quality.roic.v1: {category: quality, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: true}
+  quality.gross_margin_trend.v1: {category: quality, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  quality.accrual_ratio.v1: {category: quality, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  quality.shareholder_yield.v1: {category: quality, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  quality.fcf_conversion.v1: {category: quality, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  quality.rule_of_40.v1:
+    category: quality
+    direction: higher_is_better
+    scoring_method: threshold_band
+    bands:
+      - {min_exclusive: 60, score: 100, basis: "Part3-r2 2.3: Rule of 40 above 60"}
+      - {min_inclusive: 40, max_inclusive: 60, score: 80, basis: "Part3-r2 2.3: Rule of 40 40-60"}
+      - {min_inclusive: 20, max_exclusive: 40, score: 50, basis: "Part3-r2 2.3: Rule of 40 20-40"}
+      - {max_exclusive: 20, score: 20, basis: "Part3-r2 2.3: Rule of 40 below 20"}
+  technical.momentum_12_1.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  technical.residual_momentum.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  technical.relative_strength_30d.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  technical.dist_52w_high.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  technical.crowding.v1: {category: technical, direction: lower_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
+  flow.turnover_20d.v1:
+    category: flow
+    direction: higher_is_better
+    scoring_method: threshold_band
+    bands_by_market:
+      CN:
+        - {min_inclusive: 200000000, score: 100, basis: "Part3-r2 2.3; CN liquidity operating tier"}
+        - {min_inclusive: 50000000, max_exclusive: 200000000, score: 70, basis: "Part3-r2 2.3; CN liquidity operating tier"}
+        - {min_inclusive: 10000000, max_exclusive: 50000000, score: 30, basis: "Part3-r2 2.3; CN liquidity operating tier"}
+        - {max_exclusive: 10000000, score: 0, p1: true, basis: "Existing configured CN P1 liquidity floor"}
+      HK:
+        - {min_inclusive: 100000000, score: 100, basis: "Part3-r2 2.3; HK liquidity operating tier"}
+        - {min_inclusive: 25000000, max_exclusive: 100000000, score: 70, basis: "Part3-r2 2.3; HK liquidity operating tier"}
+        - {min_inclusive: 5000000, max_exclusive: 25000000, score: 30, basis: "Part3-r2 2.3; HK liquidity operating tier"}
+        - {max_exclusive: 5000000, score: 0, p1: true, basis: "Existing configured HK P1 liquidity floor"}
+      US:
+        - {min_inclusive: 50000000, score: 100, basis: "Part3-r2 2.3; US liquidity operating tier"}
+        - {min_inclusive: 10000000, max_exclusive: 50000000, score: 70, basis: "Part3-r2 2.3; US liquidity operating tier"}
+        - {min_inclusive: 1000000, max_exclusive: 10000000, score: 30, basis: "Part3-r2 2.3; US liquidity operating tier"}
+        - {max_exclusive: 1000000, score: 0, p1: true, basis: "Existing configured US P1 liquidity floor"}
+  flow.northbound_20d.v1: {category: flow, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 1, minimum_observations: 250, exclude_negative: false}
+  flow.margin_balance_change.v1: {category: flow, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 1, minimum_observations: 250, exclude_negative: false}
+  risk.net_debt_ebitda.v1:
+    category: risk
+    direction: lower_is_better
+    scoring_method: threshold_band
+    bands:
+      - {max_exclusive: 1, score: 100, basis: "Part3-r2 2.3: net debt/EBITDA below 1"}
+      - {min_inclusive: 1, max_inclusive: 2, score: 80, basis: "Part3-r2 2.3: net debt/EBITDA 1-2"}
+      - {min_exclusive: 2, max_inclusive: 3, score: 55, basis: "Part3-r2 2.3: net debt/EBITDA 2-3"}
+      - {min_exclusive: 3, max_inclusive: 4, score: 25, basis: "Part3-r2 2.3: net debt/EBITDA 3-4"}
+      - {min_exclusive: 4, score: 0, p1: true, basis: "Part3-r2 2.3: net debt/EBITDA above 4 is P1"}
+  risk.dilution_12m.v1:
+    category: risk
+    direction: lower_is_better
+    scoring_method: threshold_band
+    bands:
+      - {max_exclusive: 0.05, score: 100, basis: "Part3-r2 2.3: 12-month dilution below 5%"}
+      - {min_inclusive: 0.05, max_inclusive: 0.10, score: 70, basis: "Part3-r2 2.3: 12-month dilution 5-10%"}
+      - {min_exclusive: 0.10, max_inclusive: 0.20, score: 35, basis: "Part3-r2 2.3: 12-month dilution 10-20%"}
+      - {min_exclusive: 0.20, score: 0, p1: true, basis: "Part3-r2 2.3: 12-month dilution above 20% is P1"}
+  risk.liquidity_floor.v1: {category: risk, direction: higher_is_better, scoring_method: threshold_band, threshold_alias: flow.turnover_20d.v1}
+  risk.cash_runway_months.v1:
+    category: cash_safety
+    direction: higher_is_better
+    scoring_method: threshold_band
+    bands:
+      - {min_exclusive: 36, score: 100, basis: "Part3-r2 2.3: runway above 36 months"}
+      - {min_inclusive: 24, max_inclusive: 36, score: 80, basis: "Part3-r2 2.3: runway 24-36 months"}
+      - {min_inclusive: 18, max_exclusive: 24, score: 60, basis: "Part3-r2 2.3: runway 18-24 months"}
+      - {min_inclusive: 12, max_exclusive: 18, score: 30, basis: "Part3-r2 2.3: runway 12-18 months"}
+      - {max_exclusive: 12, score: 0, p1: true, basis: "Part3-r2 2.3: runway below 12 months is P1"}
+  risk.audit_flag.v1:
+    category: risk
+    direction: lower_is_better
+    scoring_method: threshold_band
+    bands:
+      - {max_inclusive: 0, score: 100, basis: "G-7/GATE-3: no audit or regulatory flag"}
+      - {min_exclusive: 0, score: 0, p1: true, basis: "Existing P1 audit or regulatory override"}
+  risk.lockup_expiry.v1:
+    category: risk
+    direction: higher_is_better
+    scoring_method: threshold_band
+    bands:
+      - {min_exclusive: 180, score: 100, basis: "Configured six-month lockup monitoring horizon"}
+      - {min_inclusive: 90, max_inclusive: 180, score: 70, basis: "Configured three-to-six-month lockup horizon"}
+      - {min_inclusive: 30, max_exclusive: 90, score: 40, basis: "Configured one-to-three-month lockup horizon"}
+      - {max_exclusive: 30, score: 0, basis: "Configured near-term lockup horizon"}
 disabled_factors: {}

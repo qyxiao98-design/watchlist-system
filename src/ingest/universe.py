@@ -8,12 +8,28 @@ import os
 import re
 import zipfile
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 from xml.etree import ElementTree
 
 import pandas as pd
 import yaml
+
+
+@dataclass(frozen=True, slots=True)
+class ImportedValuationInput:
+    as_of: str
+    current_price: float | None
+    currency: str | None
+    pe_ttm: float | None
+    pb_mrq: float | None
+    ps_ttm: float | None
+    eps_ttm: float | None
+    peg: float | None
+    forecast_net_income_yoy: float | None
+    financial_basis: str
+    remark: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +40,27 @@ class UniverseInputRow:
     source_value: str
     name: str
     snapshot_price: float | None = None
+    imported_valuation: ImportedValuationInput | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ImportedValuationSnapshot:
+    symbol: str
+    source_file: str
+    row_number: int
+    as_of: str
+    source: str
+    tier: str
+    current_price: float | None
+    currency: str | None
+    pe_ttm: float | None
+    pb_mrq: float | None
+    ps_ttm: float | None
+    eps_ttm: float | None
+    peg: float | None
+    forecast_net_income_yoy: float | None
+    financial_basis: str
+    remark: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +102,7 @@ class UniverseBuildResult:
     dual_listing_hits: list[dict[str, Any]] = field(default_factory=list)
     dual_listing_candidates: list[dict[str, Any]] = field(default_factory=list)
     identity_warnings: list[dict[str, Any]] = field(default_factory=list)
+    imported_valuation_snapshots: list[ImportedValuationSnapshot] = field(default_factory=list)
 
     @property
     def asset_type_counts(self) -> dict[str, int]:
@@ -86,6 +124,9 @@ class UniverseBuildResult:
             "dual_listing_hits": self.dual_listing_hits,
             "dual_listing_candidates": self.dual_listing_candidates,
             "identity_warnings": self.identity_warnings,
+            "imported_valuation_snapshots": [
+                asdict(item) for item in self.imported_valuation_snapshots
+            ],
             "asset_type_counts": self.asset_type_counts,
             "total": len(self.records),
         }
@@ -208,6 +249,59 @@ def parse_wu_plain(path: Path, watcher: str) -> list[UniverseInputRow]:
     return rows
 
 
+def _optional_number(value: Any) -> float | None:
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return None
+    text = str(value).strip()
+    if not text or text in {"-", "—", "N/A", "NA"}:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_aug_valuation(path: Path, watcher: str) -> list[UniverseInputRow]:
+    """Parse AUG's TTM valuation snapshot without promoting it to trusted facts."""
+
+    frame = _read_excel(path)
+    required = {
+        "序号", "名称", "代码", "市场", "现价", "货币", "PE(TTM)", "PB(MRQ)",
+        "PS(TTM)", "EPS(TTM)", "PEG", "预测净利YoY(%)", "财报基准", "备注",
+    }
+    if not required.issubset({str(item).strip() for item in frame.columns}):
+        raise ValueError(f"{path.name} is not an AUG valuation export")
+    as_of = datetime.fromtimestamp(path.stat().st_mtime).date().isoformat()
+    rows: list[UniverseInputRow] = []
+    for index, item in frame.iterrows():
+        source_value = _raw_code(item.get("代码"))
+        if not source_value:
+            continue
+        imported = ImportedValuationInput(
+            as_of=as_of,
+            current_price=_optional_number(item.get("现价")),
+            currency=str(item.get("货币") or "").strip() or None,
+            pe_ttm=_optional_number(item.get("PE(TTM)")),
+            pb_mrq=_optional_number(item.get("PB(MRQ)")),
+            ps_ttm=_optional_number(item.get("PS(TTM)")),
+            eps_ttm=_optional_number(item.get("EPS(TTM)")),
+            peg=_optional_number(item.get("PEG")),
+            forecast_net_income_yoy=_optional_number(item.get("预测净利YoY(%)")),
+            financial_basis=str(item.get("财报基准") or "").strip(),
+            remark=str(item.get("备注") or "").strip(),
+        )
+        rows.append(UniverseInputRow(
+            watcher=watcher,
+            source_file=path.name,
+            row_number=index + 2,
+            source_value=source_value,
+            name=str(item.get("名称") or "").strip(),
+            snapshot_price=imported.current_price,
+            imported_valuation=imported,
+        ))
+    return rows
+
+
 class UniverseBuilder:
     """Build the proposed active universe without mutating production state."""
 
@@ -216,12 +310,18 @@ class UniverseBuilder:
         config_path: Path | str = Path("config/universe.yaml"),
         dual_listings_path: Path | str = Path("config/dual_listings.yaml"),
         input_dir: Path | str | None = None,
+        file_overrides: Mapping[str, Path | str] | None = None,
     ) -> None:
         self.config_path = Path(config_path)
         self.dual_listings_path = Path(dual_listings_path)
         self.config = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
         self.dual_config = yaml.safe_load(self.dual_listings_path.read_text(encoding="utf-8"))
+        self.explicit_input_dir = input_dir is not None
         self.input_dir = self._resolve_input_dir(input_dir)
+        self.file_overrides = {
+            str(label): Path(path).expanduser().resolve()
+            for label, path in (file_overrides or {}).items()
+        }
 
     def _resolve_input_dir(self, input_dir: Path | str | None) -> Path:
         if input_dir is not None:
@@ -239,7 +339,14 @@ class UniverseBuilder:
             candidate = self.config_path.resolve().parent.parent / candidate
         return candidate.resolve()
 
-    def _input_path(self, configured_path: str) -> Path:
+    def _input_path(self, label: str, file_config: Mapping[str, Any]) -> Path:
+        if label in self.file_overrides:
+            return self.file_overrides[label]
+        environment_variable = file_config.get("path_environment_variable")
+        configured_path = (
+            os.environ.get(str(environment_variable))
+            if environment_variable and not self.explicit_input_dir else None
+        ) or str(file_config["path"])
         path = Path(configured_path).expanduser()
         return path if path.is_absolute() else self.input_dir / path
 
@@ -247,9 +354,10 @@ class UniverseBuilder:
         result = UniverseBuildResult(records=[])
         input_rows: list[UniverseInputRow] = []
         for label, file_config in self.config["files"].items():
-            path = self._input_path(str(file_config["path"]))
+            path = self._input_path(str(label), file_config)
             try:
                 parser = {
+                    "aug_valuation": parse_aug_valuation,
                     "shen_wind": parse_shen_wind,
                     "wu_plain": parse_wu_plain,
                 }[file_config["parser"]]
@@ -293,6 +401,15 @@ class UniverseBuilder:
                     "warning": f"该标的曾于 {archive['archived_at']} 被移出",
                 })
                 continue
+            if row.imported_valuation is not None:
+                result.imported_valuation_snapshots.append(ImportedValuationSnapshot(
+                    symbol=canonical,
+                    source_file=row.source_file,
+                    row_number=row.row_number,
+                    source="AUG_excel",
+                    tier="T3",
+                    **asdict(row.imported_valuation),
+                ))
             key = (row.watcher, canonical)
             if key in source_seen:
                 result.duplicates.append({

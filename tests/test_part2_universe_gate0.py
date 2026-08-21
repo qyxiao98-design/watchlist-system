@@ -61,8 +61,8 @@ def test_synthetic_excel_inputs_cover_supported_symbol_formats():
     result = fixture_builder().build()
     records = {item.symbol: item for item in result.records}
 
-    assert len(result.records) == 15
-    assert result.asset_type_counts == {"ETF": 2, "FUTURES": 1, "INDEX": 2, "STOCK": 10}
+    assert len(result.records) == 19
+    assert result.asset_type_counts == {"ETF": 2, "FUTURES": 1, "INDEX": 2, "STOCK": 14}
     assert records["MSFT"].source_values == ("MSFT.O",)
     assert records["0700.HK"].source_values == ("700",)
     assert records["000001.SH"].asset_type == "INDEX"
@@ -70,7 +70,13 @@ def test_synthetic_excel_inputs_cover_supported_symbol_formats():
     assert records["513120.SH"].asset_type == "ETF"
     assert records["SQQQ"].asset_type == "ETF"
     assert [(item["watcher"], item["symbol"]) for item in result.duplicates] == [("WU", "SQQQ")]
-    assert records["OVERLAP"].watcher_label == "SHEN / WU"
+    assert records["OVERLAP"].watcher_label == "AUG / SHEN / WU"
+    assert records["0100.HK"].watchers == ("AUG",)
+    assert len(result.imported_valuation_snapshots) == 5
+    loss = next(item for item in result.imported_valuation_snapshots if item.symbol == "0100.HK")
+    assert loss.pe_ttm is None
+    assert loss.financial_basis == "Yahoo TTM口径"
+    assert "亏损" in loss.remark
     assert all(item["readable"] for item in result.file_summaries)
 
 
@@ -83,22 +89,28 @@ def test_live_actual_excel_union_matches_approved_baseline():
             "Private watchlist inputs unavailable; set WATCHLIST_INPUT_DIR. "
             + "; ".join(f"{item['label']}: {item['error']}" for item in unreadable)
         )
-    assert len(result.records) == 143
-    assert result.asset_type_counts == {"ETF": 6, "FUTURES": 1, "INDEX": 5, "STOCK": 131}
-    assert result.conflicts == []
+    assert len(result.records) == 194
+    assert result.asset_type_counts == {"ETF": 6, "FUTURES": 1, "INDEX": 5, "STOCK": 182}
+    assert {item["symbol"] for item in result.conflicts} == {"300209.SZ", "PLTR"}
     records = {item.symbol: item for item in result.records}
     assert "LAZR" not in records
     assert records["HARD"].asset_type == "ETF"
     assert [(item["watcher"], item["symbol"]) for item in result.duplicates] == [("WU", "SIRI")]
     overlaps = {item.symbol: item.watcher_label for item in result.records if len(item.watchers) > 1}
-    assert overlaps == {"1086.HK": "SHEN / WU", "6996.HK": "SHEN / WU", "COIN": "SHEN / WU"}
+    assert overlaps == {
+        "0700.HK": "AUG / SHEN", "9988.HK": "AUG / SHEN",
+        "300308.SZ": "AUG / SHEN", "300750.SZ": "AUG / SHEN",
+        "AAPL": "AUG / SHEN", "GOOGL": "AUG / SHEN", "MSFT": "AUG / SHEN",
+        "TSLA": "AUG / SHEN", "MU": "AUG / WU", "PLTR": "AUG / WU",
+        "1086.HK": "SHEN / WU", "6996.HK": "SHEN / WU", "COIN": "SHEN / WU",
+    }
 
 
 def test_missing_input_files_are_reported_explicitly(tmp_path):
     result = UniverseBuilder(input_dir=tmp_path).build()
 
     assert result.records == []
-    assert len(result.file_summaries) == 2
+    assert len(result.file_summaries) == 3
     assert all(not item["readable"] for item in result.file_summaries)
     assert all("FileNotFoundError" in item["error"] for item in result.file_summaries)
 

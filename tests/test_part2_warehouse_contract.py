@@ -54,6 +54,26 @@ def test_pit_violation_rejected(tmp_path):
         )
 
 
+def test_aug_imported_valuation_is_separate_and_rejected_by_fact_layer(tmp_path):
+    warehouse = Warehouse(tmp_path)
+    snapshot = {
+        "symbol": "AAPL", "as_of": "2026-08-16", "current_price": 200.0,
+        "currency": "USD", "pe_ttm": 25.0, "pb_mrq": 10.0, "ps_ttm": 7.0,
+        "eps_ttm": 8.0, "peg": 2.0, "forecast_net_income_yoy": 9.0,
+        "financial_basis": "Yahoo TTM口径", "remark": "", "source": "AUG_excel",
+        "tier": "T3", "source_file": "AUG.xlsx", "row_number": 2,
+    }
+    warehouse.persist_imported_valuation_snapshot(snapshot)
+    imported = warehouse.imported_valuation_snapshots()
+    assert len(imported) == 1
+    assert imported[0]["source"] == "AUG_excel"
+    with pytest.raises(ValueError, match="cannot enter fact_values"):
+        warehouse.persist_value(
+            "AAPL", "pe_ttm",
+            value(value=25.0, source="AUG_excel", tier=Tier.T3, method="imported.aug.pe.v1"),
+        )
+
+
 def test_incremental_price_write_is_idempotent_and_backfillable(tmp_path):
     warehouse = Warehouse(tmp_path)
     first = value(as_of=date(2026, 8, 14), value=100, method="market.close.v1")

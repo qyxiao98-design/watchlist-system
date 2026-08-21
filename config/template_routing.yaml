@@ -18,6 +18,56 @@ industry_to_template:
   agriculture_cyclical: T3
 
 manual_overrides:
+  000725.SZ: {template: T1, industry: semiconductor_electronics, reason: "Display-panel semiconductor manufacturer in AUG."}
+  000938.SZ: {template: T1, industry: semiconductor_electronics, reason: "Enterprise computing and network hardware issuer in AUG."}
+  000977.SZ: {template: T1, industry: semiconductor_electronics, reason: "Server hardware issuer in AUG."}
+  002281.SZ: {template: T1, industry: semiconductor_electronics, reason: "Optical communications hardware issuer in AUG."}
+  002371.SZ: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor equipment issuer in AUG."}
+  002384.SZ: {template: T1, industry: semiconductor_electronics, reason: "Electronic components manufacturer in AUG."}
+  002396.SZ: {template: T1, industry: semiconductor_electronics, reason: "Network and communications hardware issuer in AUG."}
+  002428.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Germanium resource and processing issuer in AUG."}
+  002536.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Automotive thermal-management manufacturer in AUG."}
+  002636.SZ: {template: T1, industry: semiconductor_electronics, reason: "Copper-clad laminate manufacturer in AUG."}
+  002674.SZ: {template: T10A, industry: consumer_retail, reason: "Leather and consumer-material manufacturer in AUG; closest configured template."}
+  002896.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Motion-control and robotics component manufacturer in AUG."}
+  002916.SZ: {template: T1, industry: semiconductor_electronics, reason: "Printed-circuit-board manufacturer in AUG."}
+  002975.SZ: {template: T1, industry: semiconductor_electronics, reason: "Electronic test-equipment manufacturer in AUG."}
+  300394.SZ: {template: T1, industry: semiconductor_electronics, reason: "Optical communications component issuer in AUG."}
+  300476.SZ: {template: T1, industry: semiconductor_electronics, reason: "Printed-circuit-board manufacturer in AUG."}
+  300502.SZ: {template: T1, industry: semiconductor_electronics, reason: "Optical transceiver issuer in AUG."}
+  300503.SZ: {template: T4, industry: new_energy_manufacturing, reason: "Industrial spindle and robotics component manufacturer in AUG."}
+  300620.SZ: {template: T1, industry: semiconductor_electronics, reason: "Optical component issuer in AUG."}
+  301165.SZ: {template: T1, industry: semiconductor_electronics, reason: "Network equipment issuer in AUG."}
+  301217.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Copper-foil materials issuer in AUG."}
+  301396.SZ: {template: T7, industry: internet_software, reason: "Digital infrastructure and software integrator in AUG."}
+  600118.SH: {template: T1, industry: semiconductor_electronics, reason: "Satellite and aerospace electronics issuer in AUG."}
+  600183.SH: {template: T1, industry: semiconductor_electronics, reason: "Electronic laminate materials issuer in AUG."}
+  600396.SH: {template: T5, industry: power_utilities, reason: "Power utility issuer in AUG."}
+  600487.SH: {template: T1, industry: semiconductor_electronics, reason: "Optical communications cable issuer in AUG."}
+  600584.SH: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor packaging and testing issuer in AUG."}
+  601869.SH: {template: T1, industry: semiconductor_electronics, reason: "Optical fiber and cable issuer in AUG."}
+  603259.SH: {template: T2B, industry: biotech_pharma, reason: "Profitable life-science services issuer in AUG."}
+  603629.SH: {template: T1, industry: semiconductor_electronics, reason: "Electronic components manufacturer in AUG."}
+  603667.SH: {template: T4, industry: new_energy_manufacturing, reason: "Precision-bearing manufacturer in AUG."}
+  688008.SH: {template: T1, industry: semiconductor_electronics, reason: "Memory-interface semiconductor issuer in AUG."}
+  688041.SH: {template: T1, industry: semiconductor_electronics, reason: "Processor semiconductor issuer in AUG."}
+  688235.SH: {template: T2B, industry: biotech_pharma, reason: "Commercial-stage biopharmaceutical issuer in AUG."}
+  688256.SH: {template: T1, industry: semiconductor_electronics, reason: "AI accelerator semiconductor issuer in AUG; automatic loss routing remains higher priority."}
+  688347.SH: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor foundry issuer in AUG."}
+  688498.SH: {template: T1, industry: semiconductor_electronics, reason: "Optical semiconductor issuer in AUG."}
+  0100.HK: {template: T9, industry: preprofit_frontier_tech, reason: "AUG identifies a pre-profit AI model issuer."}
+  2252.HK: {template: T9, industry: preprofit_frontier_tech, reason: "AUG identifies a pre-profit surgical-robot issuer."}
+  2513.HK: {template: T9, industry: preprofit_frontier_tech, reason: "AUG identifies a pre-profit AI model issuer."}
+  2525.HK: {template: T9, industry: preprofit_frontier_tech, reason: "Lidar issuer in AUG; automatic four-quarter loss routing remains higher priority."}
+  9618.HK: {template: T10A, industry: consumer_retail, reason: "Consumer e-commerce platform in AUG."}
+  AMD: {template: T1, industry: semiconductor_electronics, reason: "Semiconductor issuer in AUG."}
+  CRWV: {template: T9, industry: preprofit_frontier_tech, reason: "AUG marks negative TTM EPS for AI cloud infrastructure issuer."}
+  GLW: {template: T1, industry: semiconductor_electronics, reason: "Optical and display materials issuer in AUG."}
+  ISRG: {template: T2B, industry: biotech_pharma, reason: "Profitable medical-robotics issuer; closest configured healthcare template."}
+  LITE: {template: T1, industry: semiconductor_electronics, reason: "Optical component issuer in AUG."}
+  LLY: {template: T2B, industry: biotech_pharma, reason: "Profitable pharmaceutical issuer in AUG."}
+  NBIS: {template: T7, industry: internet_software, reason: "AI cloud infrastructure and software issuer in AUG."}
+  ORCL: {template: T7, industry: internet_software, reason: "Enterprise software and cloud issuer in AUG."}
   000408.SZ: {template: T3, industry: nonferrous_mining_energy_chemicals, reason: "Approved universe company is a lithium and potash resource producer."}
   002055.SZ: {template: T1, industry: semiconductor_electronics, reason: "Approved universe company is an electronics connector manufacturer."}
   002264.SZ: {template: T10A, industry: consumer_retail, reason: "Approved universe company is a retail and e-commerce operator."}

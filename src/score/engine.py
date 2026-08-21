@@ -23,6 +23,9 @@ class FactorInput:
     ranking_pool: str | None
     sample_size: int | None
     note: str = ""
+    reference_percentile: Value | None = None
+    reference_pool: str | None = None
+    reference_sample_size: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +42,7 @@ class P1Context:
     convertible_maturity_months: Value | None = None
     refinancing_arranged: bool = False
     crypto_return_30d: Value | None = None
+    net_debt_ebitda: Value | None = None
 
 
 class DisabledFactorError(ValueError):
@@ -74,12 +78,27 @@ class ScoreEngine:
             reasons = "; ".join(f"{item}: {disabled[item]}" for item in called_disabled)
             raise DisabledFactorError(f"disabled factor called for {template_id}: {reasons}")
 
+        evaluated: list[tuple[FactorInput, Mapping, float | None, str, str]] = []
+        for item in factor_rows:
+            catalog = self.base["factors"].get(item.factor_id)
+            if catalog is None:
+                raise KeyError(f"factor {item.factor_id} is absent from the versioned catalog")
+            if item.raw_value.as_of > as_of or item.percentile.as_of > as_of:
+                raise ValueError(f"future input detected for {item.factor_id}")
+            score_number, method_label, method_note = self._factor_score(
+                item, catalog, market
+            )
+            evaluated.append((item, catalog, score_number, method_label, method_note))
+
         weights = _market_weights(template, template_id, market)
         minimum_coverage = float(self.scoring["category_coverage"]["minimum_for_weight"])
-        grouped = {category: [row for row in factor_rows if row.category == category] for category in weights}
+        grouped = {
+            category: [row for row in evaluated if row[0].category == category]
+            for category in weights
+        }
         coverage = {
             category: (
-                sum(row.percentile.value is not None for row in rows) / len(rows) if rows else 0.0
+                sum(row[2] is not None for row in rows) / len(rows) if rows else 0.0
             )
             for category, rows in grouped.items()
         }
@@ -89,17 +108,9 @@ class ScoreEngine:
         rows: list[FactorLedgerRow] = []
         now = datetime.now(timezone.utc)
         for category, inputs in grouped.items():
-            available = [item for item in inputs if item.percentile.value is not None]
+            available = [item for item in inputs if item[2] is not None]
             factor_weight = 1.0 / len(available) if available else 0.0
-            for item in inputs:
-                catalog = self.base["factors"].get(item.factor_id)
-                if catalog is None:
-                    raise KeyError(f"factor {item.factor_id} is absent from the versioned catalog")
-                if item.raw_value.as_of > as_of or item.percentile.as_of > as_of:
-                    raise ValueError(f"future input detected for {item.factor_id}")
-                score_number = _directional_score(
-                    item.percentile.value, str(catalog["direction"])
-                )
+            for item, catalog, score_number, method_label, method_note in inputs:
                 contribution = (
                     score_number * factor_weight * effective_weights.get(category, 0.0)
                     if score_number is not None else None
@@ -107,23 +118,53 @@ class ScoreEngine:
                 rows.append(FactorLedgerRow(
                     category=category,
                     factor_id=item.factor_id,
+                    scoring_method=method_label,
                     raw_value=item.raw_value,
                     percentile_type=item.percentile_type,
                     ranking_pool=item.ranking_pool,
                     sample_size=item.sample_size,
                     percentile=item.percentile,
-                    factor_score=_derived(score_number, as_of, now, "score.factor_cross_section.v1", "points"),
+                    factor_score=_derived(score_number, as_of, now, f"score.factor_{catalog['scoring_method']}.v1", "points"),
                     factor_weight=factor_weight if score_number is not None else 0.0,
                     effective_category_weight=effective_weights.get(category, 0.0),
                     contribution=_derived(contribution, as_of, now, "score.weighted_contribution.v1", "points"),
                     status="SCORED" if contribution is not None else "UNAVAILABLE",
-                    note=item.note or _missing_note(category, coverage[category], minimum_coverage),
+                    note="; ".join(filter(None, (
+                        item.note, method_note,
+                        _missing_note(category, coverage[category], minimum_coverage),
+                    ))),
                 ))
+                if (
+                    catalog.get("cross_sectional_reference") is True
+                    and item.reference_percentile is not None
+                    and item.reference_percentile.value is not None
+                    and (item.reference_sample_size or 0) >= int(self.scoring["sample_size"]["caution_minimum"])
+                ):
+                    reference_score = _directional_score(
+                        item.reference_percentile.value, str(catalog["direction"])
+                    )
+                    rows.append(FactorLedgerRow(
+                        category=category,
+                        factor_id=item.factor_id,
+                        scoring_method="横截面(参考)",
+                        raw_value=item.raw_value,
+                        percentile_type="CROSS_SECTION",
+                        ranking_pool=item.reference_pool,
+                        sample_size=item.reference_sample_size,
+                        percentile=item.reference_percentile,
+                        factor_score=_derived(reference_score, as_of, now, "score.factor_cross_section_reference.v1", "points"),
+                        factor_weight=0.0,
+                        effective_category_weight=0.0,
+                        contribution=_derived(None, as_of, now, "score.reference_only.v1", "points"),
+                        status="REFERENCE_ONLY",
+                        note="横截面副列不参与主分数",
+                    ))
 
         score_available = bool(eligible)
         raw_number = sum(row.contribution.value or 0.0 for row in rows) if score_available else None
         risk_count = sum(
             row.category == "risk"
+            and row.status == "SCORED"
             and row.factor_score.value is not None
             and row.factor_score.value < float(self.scoring["risk_deductions"]["trigger_score_below"])
             for row in rows
@@ -152,6 +193,29 @@ class ScoreEngine:
             p1_triggers=tuple(p1_triggers),
             redistribution_notes=tuple(notes),
         )
+
+    def _factor_score(
+        self, item: FactorInput, catalog: Mapping, market: str
+    ) -> tuple[float | None, str, str]:
+        method = str(catalog.get("scoring_method", ""))
+        if method == "time_series_percentile":
+            minimum = int(catalog.get("minimum_observations", 250))
+            if item.percentile_type != "TIME_SERIES" or (item.sample_size or 0) < minimum:
+                return None, "时序", f"历史不足(N={item.sample_size or 0})"
+            return (
+                _directional_score(item.percentile.value, str(catalog["direction"])),
+                "时序",
+                "",
+            )
+        if method == "threshold_band":
+            source = catalog
+            alias = catalog.get("threshold_alias")
+            if alias:
+                source = self.base["factors"].get(str(alias), {})
+            bands = source.get("bands_by_market", {}).get(market) or source.get("bands", [])
+            score, basis = _threshold_band_score(item.raw_value.value, bands)
+            return score, "阈值", basis
+        raise ValueError(f"unsupported scoring_method for {item.factor_id}: {method}")
 
     def reference_ledger(self, symbol: str, market: str, as_of: date) -> ScoreLedger:
         now = datetime.now(timezone.utc)
@@ -192,14 +256,19 @@ class ScoreEngine:
             triggers.append("liquidity")
         if template == "T8":
             digital = thresholds["digital_assets"]
-            if _number(p1.mnav) is not None and _number(p1.mnav) > float(digital["mnav_maximum"]) and p1.sustained_issuance:
-                triggers.append("mnav_and_issuance")
+            if _number(p1.mnav) is not None and _number(p1.mnav) > float(digital["mnav_maximum"]):
+                triggers.append("mnav")
             maturity = _number(p1.convertible_maturity_months)
             if maturity is not None and maturity <= float(digital["convertible_maturity_months"]) and not p1.refinancing_arranged:
                 triggers.append("convertible_maturity")
             crypto_return = _number(p1.crypto_return_30d)
             if crypto_return is not None and crypto_return < float(digital["crypto_30d_drawdown"]):
                 triggers.append("crypto_drawdown")
+        if (
+            _number(p1.net_debt_ebitda) is not None
+            and _number(p1.net_debt_ebitda) > float(thresholds["net_debt_ebitda_maximum"])
+        ):
+            triggers.append("net_debt_ebitda")
         return triggers
 
     def _rating(self, score: float | None, core: float, p1: bool) -> tuple[str, str]:
@@ -276,6 +345,25 @@ def _directional_score(percentile: float | None, direction: str) -> float | None
     if direction == "lower_is_better":
         return (1 - percentile) * 100
     raise ValueError(f"unsupported direction: {direction}")
+
+
+def _threshold_band_score(
+    raw_value: float | None, bands: Iterable[Mapping]
+) -> tuple[float | None, str]:
+    if raw_value is None:
+        return None, ""
+    value = float(raw_value)
+    for band in bands:
+        if "min_inclusive" in band and value < float(band["min_inclusive"]):
+            continue
+        if "min_exclusive" in band and value <= float(band["min_exclusive"]):
+            continue
+        if "max_inclusive" in band and value > float(band["max_inclusive"]):
+            continue
+        if "max_exclusive" in band and value >= float(band["max_exclusive"]):
+            continue
+        return float(band["score"]), str(band["basis"])
+    return None, "未命中任何配置区间"
 
 
 def _derived(value: float | None, as_of: date, fetched: datetime, method: str, unit: str) -> Value:

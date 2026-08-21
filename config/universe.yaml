@@ -1,12 +1,17 @@
-schema_version: "1.0"
-config_version: "2026-08-16.3"
-effective_date: "2026-08-16"
+schema_version: "1.1"
+config_version: "2026-08-20.1"
+effective_date: "2026-08-20"
 
 input_directory:
   environment_variable: WATCHLIST_INPUT_DIR
   default_relative_path: inputs
 
 files:
+  AUG:
+    path: AUG.xlsx
+    path_environment_variable: WATCHLIST_AUG_FILE
+    parser: aug_valuation
+    watcher: AUG
   SHEN:
     path: SHEN.xlsx
     parser: shen_wind
@@ -18,7 +23,8 @@ files:
 
 membership:
   source: human_approved_import
-  watcher_order: [SHEN, WU]
+  watcher_order: [AUG, SHEN, WU]
+  proposed_aug_baseline: {entries: 61, overlaps: 9, unique: 52}
   approved_baseline: {total: 143, stocks: 131, etfs: 6, indices: 5, futures: 1}
   prior_stage_zero_baseline: {total: 145, stocks: 135}
   additions_require: GATE-0
@@ -63,4 +69,17 @@ symbol_resolutions:
     A26083.SZ: {excel_name: 西井科技, archived_at: "2026-08-15", reason: "Unrecognized listing code; user decided to remove it.", decision_record: "001", retain_research_records: true, resurface_if_reappears: true}
     LAZR: {excel_name: LUMINAR TECH, archived_at: "2026-08-16", reason: "Original Luminar Technologies entered bankruptcy and delisted; user decided not to treat the recycled LAZR ETF symbol as the same entity.", decision_record: "002", entity_identifier: "LEGACY-ISSUER:LUMINAR-TECHNOLOGIES", listing_start_date: "2020-12-03", retain_research_records: true, resurface_if_reappears: true}
 
-known_unresolved_conflicts: {}
+known_unresolved_conflicts:
+  300209.SZ:
+    watcher: AUG
+    conflict_type: NAME_CODE_MISMATCH
+    aug_name: 行云科技
+    observed_code_issuer: "300209.SZ historical issuer identity differs from AUG name"
+    action: HUMAN_DECISION_REQUIRED
+    decision_record: "004"
+  PLTR:
+    watcher: AUG
+    conflict_type: EXPECTED_OVERLAP_MISMATCH
+    detail: "AUG contains PLTR; WU source PLTZ was previously human-resolved to PLTR, creating a second AUG/WU overlap beyond MU."
+    action: HUMAN_DECISION_REQUIRED
+    decision_record: "004"

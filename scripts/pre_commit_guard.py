@@ -18,6 +18,7 @@ FORBIDDEN_NAMES = {".env"}
 ALLOWED_SYNTHETIC_FIXTURES = {
     Path("tests/fixtures/SHEN.xlsx"): "ef01246f37139f2abf5fbdf606df0ef1397273e9ddee302daa57018f1dc0a1c7",
     Path("tests/fixtures/WU.xlsx"): "d0ea353307d80b57e9d2bf4b6c816c25ad7b9055cf54d8d4331c21810811caf6",
+    Path("tests/fixtures/AUG.xlsx"): "1d7c88d5d4802bef971ddf98786879b36d0cc0dbc27f57a6c8d51e94fa3d6192",
 }
 SECRET_PATTERNS = {
     "OpenAI-style key": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),

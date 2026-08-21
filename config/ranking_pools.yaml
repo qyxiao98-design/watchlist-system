@@ -1,6 +1,6 @@
-schema_version: "1.0"
-config_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+schema_version: "1.1"
+config_version: "2026-08-20.1"
+effective_date: "2026-08-20"
 
 sample_rules:
   normal_minimum: 100
@@ -35,6 +35,7 @@ markets:
     l2_status: UNAVAILABLE
 
 validation_evidence:
-  report: docs/排名池验证报告.md
+  report: docs/排名池验证报告-r2.md
+  supersedes_without_overwriting: docs/排名池验证报告.md
   phase0_us_akshare_attempts: 4
   live_validation_date: "2026-08-16"

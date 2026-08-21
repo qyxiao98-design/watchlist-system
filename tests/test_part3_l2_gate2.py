@@ -1,6 +1,8 @@
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
+import yaml
 
 from src.core.value import Tier, Value
 from src.derive.base import InputFact
@@ -35,24 +37,30 @@ def fact(name, number, day=AS_OF):
 
 
 def test_time_series_percentile_is_pit_safe_and_excludes_negative_values():
-    history = [
-        value(10, AS_OF - timedelta(days=3)),
-        value(-2, AS_OF - timedelta(days=2)),
-        value(30, AS_OF - timedelta(days=1)),
-        value(999, AS_OF + timedelta(days=1)),
-    ]
+    history = [value(float(i), AS_OF - timedelta(days=250 - i)) for i in range(250)]
+    history += [value(-2, AS_OF - timedelta(days=2)), value(999, AS_OF + timedelta(days=1))]
     result = time_series_percentile(
-        value(20),
+        value(125),
         history,
         as_of=AS_OF,
         method_id="valuation.pe_percentile.v1",
         window_years=5,
     )
     assert result.percentile_type is PercentileType.TIME_SERIES
-    assert result.sample_size == 2
+    assert result.sample_size == 250
     assert result.excluded_negative == 1
-    assert result.metric.value.value == 0.5
+    assert result.metric.value.value == pytest.approx(0.502)
     assert all(item.value.as_of <= AS_OF for item in result.metric.inputs)
+
+
+def test_time_series_percentile_returns_null_below_250_observations():
+    history = [value(float(i), AS_OF - timedelta(days=249 - i)) for i in range(249)]
+    result = time_series_percentile(
+        value(125), history, as_of=AS_OF,
+        method_id="valuation.pe_percentile.v1", window_years=5,
+    )
+    assert result.metric.value.value is None
+    assert result.annotation == "历史不足(N=249)"
 
 
 def test_cross_section_requires_same_market_template_and_minimum_sample():
@@ -151,3 +159,20 @@ def test_gate2_passes_method_registry_but_waits_for_real_human(tmp_path):
     assert result.awaiting_human
     assert result.action_taken is GateAction.BLOCK
     assert not result.may_proceed
+
+
+def test_every_factor_declares_scoring_method_and_every_threshold_band_has_basis():
+    config = yaml.safe_load(Path("config/factors/_base.yaml").read_text(encoding="utf-8"))
+    factors = config["factors"]
+    assert factors
+    assert all(
+        spec.get("scoring_method") in {"time_series_percentile", "threshold_band"}
+        for spec in factors.values()
+    )
+    for spec in factors.values():
+        if spec["scoring_method"] != "threshold_band":
+            continue
+        source = factors[spec["threshold_alias"]] if spec.get("threshold_alias") else spec
+        groups = list(source.get("bands_by_market", {}).values()) or [source.get("bands", [])]
+        assert all(groups)
+        assert all(band.get("basis") and "score" in band for bands in groups for band in bands)

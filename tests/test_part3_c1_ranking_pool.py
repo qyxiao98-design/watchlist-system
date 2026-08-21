@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from scripts.validate_ranking_pools import build_c1_snapshot
 from src.derive.ranking_pool import (
     PoolLevel,
@@ -37,24 +39,31 @@ def test_c1_sample_rules_follow_configured_100_30_thresholds():
     assert not unavailable.usable
 
 
-def test_c1_snapshot_reproduces_part2_accepted_coverage():
-    payload = build_c1_snapshot(Path("."))
+@pytest.mark.live
+def test_c1_snapshot_reproduces_part2_accepted_coverage(monkeypatch):
+    config = load_ranking_pool_config()
+    missing = [
+        selection.source_artifact
+        for selection in configured_pool_selections(config).values()
+        if not Path(selection.source_artifact).is_file()
+    ]
+    if missing:
+        pytest.skip(f"Part 2 accepted coverage artifacts unavailable: {missing}")
+    required_inputs = [Path("/Users/xiaoqinyue/Desktop/量化策略/SHEN.xlsx"), Path("/Users/xiaoqinyue/Desktop/量化策略/WU.xlsx"), Path("/Users/xiaoqinyue/Desktop/AUG.xlsx")]
+    if not all(path.is_file() for path in required_inputs):
+        pytest.skip("private approved-universe inputs unavailable")
+    monkeypatch.setenv("WATCHLIST_AUG_FILE", str(required_inputs[2]))
+    payload = build_c1_snapshot(
+        Path("."), input_dir=required_inputs[0].parent,
+    )
 
-    assert payload["markets"]["CN"]["coverage"] == {
-        "PE": 23,
-        "PB": 23,
-        "PS": 26,
-        "ROE": 23,
+    assert {key: value["n"] for key, value in payload["markets"]["CN"]["metrics"].items()} == {
+        "PE": 23, "PB": 23, "PS": 26, "ROE": 23,
     }
-    assert payload["markets"]["HK"]["coverage"] == {
-        "PE": 41,
-        "PB": 52,
-        "PS": 52,
-        "ROE": 52,
+    assert {key: value["n"] for key, value in payload["markets"]["HK"]["metrics"].items()} == {
+        "PE": 41, "PB": 52, "PS": 52, "ROE": 52,
     }
-    assert payload["markets"]["US"]["coverage"] == {
-        "PE": 25,
-        "PB": 41,
-        "PS": 43,
-        "ROE": 48,
+    assert {key: value["n"] for key, value in payload["markets"]["US"]["metrics"].items()} == {
+        "PE": 25, "PB": 41, "PS": 43, "ROE": 48,
     }
+    assert all("by_template" in item for item in payload["markets"].values())

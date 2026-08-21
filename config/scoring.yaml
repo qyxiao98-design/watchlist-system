@@ -1,6 +1,6 @@
-schema_version: "1.0"
-config_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+schema_version: "1.1"
+config_version: "2026-08-20.1"
+effective_date: "2026-08-20"
 
 sample_size:
   normal_minimum: 100
@@ -29,9 +29,10 @@ risk_deductions:
   minimum_final_score: 0
 p1:
   accrual_ratio_abnormal: 0.10
-  cash_runway_months: {T2A: 12, T9: 18}
-  dilution_12m: {default: 0.20, T2A: 0.20, T9: 0.25}
+  cash_runway_months: {T2A: 12, T9: 12}
+  dilution_12m: {default: 0.20, T2A: 0.20, T9: 0.20}
   liquidity_floor: {CN: 10000000, HK: 5000000, US: 1000000}
+  net_debt_ebitda_maximum: 4.0
   digital_assets:
     mnav_maximum: 2.0
     crypto_30d_drawdown: -0.30

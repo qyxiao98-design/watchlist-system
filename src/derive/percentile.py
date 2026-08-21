@@ -44,6 +44,7 @@ def time_series_percentile(
     as_of: date,
     method_id: str,
     window_years: float,
+    minimum_observations: int = 250,
     exclude_negative: bool = True,
 ) -> PercentileResult:
     if window_years <= 0:
@@ -59,17 +60,20 @@ def time_series_percentile(
         if item.value is not None and (not exclude_negative or item.value >= 0)
     ]
     current_number = current.value
+    if minimum_observations <= 0:
+        raise ValueError("minimum_observations must be positive")
     result = None
-    if current_number is not None and (not exclude_negative or current_number >= 0) and usable:
+    if (
+        current_number is not None
+        and (not exclude_negative or current_number >= 0)
+        and len(usable) >= minimum_observations
+    ):
         result = _midrank_percentile(float(current_number), [float(item.value) for item in usable])
     actual_years = (
         (as_of - min(item.as_of for item in usable)).days / 365.25
         if usable else 0.0
     )
-    annotation = (
-        None if actual_years >= window_years
-        else f"样本不足;实际回溯{actual_years:.2f}年"
-    )
+    annotation = None if len(usable) >= minimum_observations else f"历史不足(N={len(usable)})"
     facts = [InputFact("current", current)] + [
         InputFact(f"history[{item.as_of.isoformat()}]", item) for item in eligible
     ]
@@ -83,6 +87,7 @@ def time_series_percentile(
             "percentile_type": PercentileType.TIME_SERIES.value,
             "window_years": window_years,
             "actual_years": actual_years,
+            "minimum_observations": minimum_observations,
             "excluded_negative": negative if exclude_negative else 0,
         },
     )

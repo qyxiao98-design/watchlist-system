@@ -8,7 +8,6 @@ import json
 import sys
 from collections import Counter
 from datetime import date, datetime, timezone
-from itertools import cycle
 from pathlib import Path
 
 import duckdb
@@ -23,6 +22,7 @@ from src.core.value import Tier, Value
 from src.derive.base import InputFact
 from src.derive.indicators.valuation import ah_premium
 from src.derive.methods import method_spec_records
+from src.derive.percentile import time_series_percentile
 from src.gates.gate2 import MethodologyGate
 from src.gates.gate3 import ScoringGate
 from src.ingest.universe import UniverseBuilder
@@ -30,19 +30,23 @@ from src.score.engine import FactorInput, ScoreEngine
 from src.score.router import RoutingFacts, TemplateRouter
 
 
-AS_OF = date(2026, 8, 14)
-FETCHED = datetime(2026, 8, 16, tzinfo=timezone.utc)
+AS_OF = date(2026, 8, 20)
+FETCHED = datetime(2026, 8, 20, 23, 59, tzinfo=timezone.utc)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input-dir", type=Path, default=Path.home() / "Desktop")
+    parser.add_argument("--aug-file", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "results/part3")
     args = parser.parse_args()
-    universe = UniverseBuilder(input_dir=args.input_dir).build()
+    universe = UniverseBuilder(
+        input_dir=args.input_dir,
+        file_overrides={"AUG": args.aug_file} if args.aug_file else None,
+    ).build()
     readable = bool(universe.file_summaries) and all(item["readable"] for item in universe.file_summaries)
-    if not readable or len(universe.records) != 143:
-        raise RuntimeError(f"approved universe unavailable or not 143: readable={readable}, n={len(universe.records)}")
+    if not readable:
+        raise RuntimeError(f"approved universe unavailable: readable={readable}")
 
     router = TemplateRouter()
     engine = ScoreEngine()
@@ -52,30 +56,17 @@ def main() -> int:
         router.route(RoutingFacts(record.symbol, record.market, record.asset_type))
         for record in universe.records
     ]
-    route_by_symbol = {item.symbol: item for item in routes}
-    market_by_symbol = {item.symbol: item.market for item in universe.records}
-    valuation_facts = _valuation_facts()
     ledgers = []
     for record, route in zip(universe.records, routes):
-        if not route.routed:
-            raise RuntimeError(f"unrouted security: {record.symbol}")
-        if not route.scoring_eligible:
+        if not route.routed or not route.scoring_eligible:
             ledger = engine.reference_ledger(record.symbol, record.market, AS_OF)
         else:
-            missing_inputs = _missing_inputs(
-                engine,
-                route.template_id or "",
-                record.market,
-                record.symbol,
-                route_by_symbol,
-                market_by_symbol,
-                valuation_facts,
-            )
+            factor_inputs = _available_inputs(engine, route.template_id or "", record.market, record.symbol)
             ledger = engine.score(
                 symbol=record.symbol,
                 market=record.market,
                 template_id=route.template_id or "",
-                factors=missing_inputs,
+                factors=factor_inputs,
                 as_of=AS_OF,
             )
         ledger.write(ledger_dir)
@@ -85,6 +76,7 @@ def main() -> int:
     gate3 = ScoringGate().run(ledgers, executed_at=FETCHED)
     ah = _ah_checks()
     stock_ledgers = [item for item in ledgers if item.scoring_eligible]
+    stock_count = sum(item.asset_type == "STOCK" for item in universe.records)
     sampled = stock_ledgers[:20]
     summary = {
         "as_of": AS_OF.isoformat(),
@@ -95,6 +87,7 @@ def main() -> int:
         },
         "routing": {
             "routed": sum(item.routed for item in routes),
+            "unrouted": [item.symbol for item in routes if not item.routed],
             "by_template": dict(sorted(Counter(item.template_id or "REFERENCE_ONLY" for item in routes).items())),
             "by_stage": dict(sorted(Counter(item.stage for item in routes).items())),
             "automatic_four_quarter_inputs_available": 0,
@@ -106,6 +99,10 @@ def main() -> int:
             "null_scores_no_inference": sum(item.final_score.value is None for item in ledgers),
             "sampled_drilldown": len(sampled),
             "sampled_drilldown_intact": sum(all(row.drill_down_intact for row in item.rows) for item in sampled),
+            "numeric_stock_ratio_pct": round(
+                sum(item.final_score.value is not None for item in stock_ledgers) / stock_count * 100,
+                2,
+            ) if stock_count else 0.0,
         },
         "gate2": gate2.to_dict(),
         "gate3": gate3.to_dict(),
@@ -116,51 +113,101 @@ def main() -> int:
     return 0
 
 
-def _missing_inputs(
-    engine: ScoreEngine,
-    template_id: str,
-    market: str,
-    symbol: str,
-    route_by_symbol: dict,
-    market_by_symbol: dict[str, str],
-    valuation_facts: dict,
+def _available_inputs(
+    engine: ScoreEngine, template_id: str, market: str, symbol: str,
 ) -> tuple[FactorInput, ...]:
-    template = engine._template(template_id)
-    if template_id == "T2A":
-        profile = template["subprofiles"]["T2A_biotech_preprofit"]
-        factors = profile["factors"]
-        weights = profile["market_weights"][market]
-    elif template_id == "T2B":
-        profile = template["subprofiles"]["T2B_pharma_profitable"]
-        factors = profile["factors"]
-        weights = template["market_weights"][market]
-    elif template_id in {"T10A", "T10B"}:
-        key = "T10A_brand_consumer" if template_id == "T10A" else "T10B_agriculture_cyclical"
-        factors = template["subprofiles"][key]["factors"]
-        weights = template["market_weights"][market]
-    else:
-        factors = template["factors"]
-        weights = template["market_weights"][market]
-    selected = cycle(factors)
-    rows = []
-    for category in weights:
-        factor_id = next(selected)
-        metric_key = _metric_key(factor_id)
-        raw_number = valuation_facts.get(symbol, {}).get(metric_key) if metric_key else None
-        sample_size = sum(
-            market_by_symbol[candidate] == market
-            and route.template_id == template_id
-            and valuation_facts.get(candidate, {}).get(metric_key) is not None
-            for candidate, route in route_by_symbol.items()
-        ) if metric_key else 0
-        raw = _value(raw_number, f"Part2.selfbuilt.{metric_key}" if metric_key else f"unavailable:{factor_id}", "raw")
-        percentile = _value(None, "score.factor_cross_section.v1", "percentile")
+    active = set(_template_factors(engine, template_id))
+    available: dict[str, FactorInput] = {}
+    prices = _price_history(symbol)
+    as_of_frame = prices.loc[prices["date"] <= pd.Timestamp(AS_OF)].copy() if not prices.empty else pd.DataFrame()
+    if "technical.relative_strength_30d.v1" in active and not as_of_frame.empty:
+        benchmark = _benchmark_history(market)
+        aligned = as_of_frame[["date", "close_qfq"]].merge(benchmark, on="date", how="inner").dropna()
+        aligned["relative_strength"] = (
+            aligned["close_qfq"].pct_change(29) - aligned["benchmark_close"].pct_change(29)
+        )
+        series = aligned.dropna(subset=["relative_strength"])
+        if not series.empty:
+            history = [
+                _dated_value(float(item.relative_strength), item.date.date(), "technical.relative_strength_30d.history.v1", "excess_return")
+                for item in series.itertuples()
+            ]
+            current = history[-1]
+            result = time_series_percentile(
+                current, history, as_of=AS_OF,
+                method_id="percentile.time_series.relative_strength_30d.v1",
+                window_years=3, minimum_observations=250, exclude_negative=False,
+            )
+            available["technical.relative_strength_30d.v1"] = FactorInput(
+                "technical.relative_strength_30d.v1", "technical", current,
+                result.metric.value, "TIME_SERIES", result.pool_name,
+                result.sample_size, result.annotation or "",
+            )
+    if "flow.turnover_20d.v1" in active and not as_of_frame.empty:
+        amount = pd.to_numeric(as_of_frame.get("amount_raw"), errors="coerce")
+        if amount is None or amount.notna().sum() < 20:
+            amount = (
+                pd.to_numeric(as_of_frame.get("close_raw"), errors="coerce")
+                * pd.to_numeric(as_of_frame.get("volume_raw"), errors="coerce")
+            )
+        valid = amount.dropna()
+        turnover = float(valid.iloc[-20:].mean()) if len(valid) >= 20 else None
+        raw = _value(turnover, "flow.turnover_20d.from_daily_bars.v1", "currency_amount_per_day")
+        available["flow.turnover_20d.v1"] = FactorInput(
+            "flow.turnover_20d.v1", "flow", raw,
+            _value(None, "threshold.no_percentile.v1", "percentile"),
+            None, None, len(valid.iloc[-20:]), "20-day average traded amount",
+        )
+    rows: list[FactorInput] = []
+    for factor_id in _template_factors(engine, template_id):
+        if factor_id in available:
+            rows.append(available[factor_id])
+            continue
+        catalog = engine.base["factors"][factor_id]
+        method = str(catalog["scoring_method"])
         rows.append(FactorInput(
-            factor_id, category, raw, percentile, "CROSS_SECTION",
-            f"L3:{market}:{template_id}:{factor_id}", sample_size,
-            f"Same-market/same-template valid sample N={sample_size}<30; weight not inferred.",
+            factor_id, str(catalog["category"]),
+            _value(None, f"unavailable:{factor_id}", "raw"),
+            _value(None, "score.unavailable_percentile.v1", "percentile"),
+            "TIME_SERIES" if method == "time_series_percentile" else None,
+            "自身(0个PIT样本)" if method == "time_series_percentile" else None,
+            0, "历史不足(N=0)" if method == "time_series_percentile" else "原始值不可用",
         ))
     return tuple(rows)
+
+
+def _template_factors(engine: ScoreEngine, template_id: str) -> list[str]:
+    template = engine._template(template_id)
+    if template_id in {"T2A", "T2B"}:
+        key = "T2A_biotech_preprofit" if template_id == "T2A" else "T2B_pharma_profitable"
+        return list(template["subprofiles"][key]["factors"])
+    if template_id in {"T10A", "T10B"}:
+        key = "T10A_brand_consumer" if template_id == "T10A" else "T10B_agriculture_cyclical"
+        return list(template["subprofiles"][key]["factors"])
+    return list(template["factors"])
+
+
+def _price_history(symbol: str) -> pd.DataFrame:
+    candidates = [
+        ROOT / "data/part3_r2/market_data" / f"{symbol}.parquet",
+        ROOT / "phase0_zero_cost/warehouse/parquet/market_data" / f"{symbol}.parquet",
+    ]
+    path = next((item for item in candidates if item.is_file()), None)
+    if path is None:
+        return pd.DataFrame()
+    frame = pd.read_parquet(path)
+    frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.normalize()
+    return frame.sort_values("date")
+
+
+def _benchmark_history(market: str) -> pd.DataFrame:
+    if market == "CN":
+        frame = _price_history("000001.SH")[["date", "close_qfq"]].rename(columns={"close_qfq": "benchmark_close"})
+    else:
+        frame = pd.read_parquet(ROOT / f"phase0_zero_cost/cache_v2/market_calendars/{market}.parquet")
+        frame = frame.rename(columns={"close": "benchmark_close"})
+    frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.normalize()
+    return frame[["date", "benchmark_close"]].dropna().sort_values("date")
 
 
 def _valuation_facts() -> dict[str, dict[str, float | None]]:
@@ -238,6 +285,10 @@ def _latest_prices() -> dict[str, float]:
 
 def _value(number: float | None, method: str, unit: str) -> Value:
     return Value(number, "Part3 acceptance evidence", Tier.T3, AS_OF, FETCHED, method, unit=unit)
+
+
+def _dated_value(number: float | None, as_of: date, method: str, unit: str) -> Value:
+    return Value(number, "Part3 acceptance evidence", Tier.T3, as_of, FETCHED, method, unit=unit)
 
 
 if __name__ == "__main__":
