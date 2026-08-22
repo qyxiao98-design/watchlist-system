@@ -19,6 +19,7 @@ ALLOWED_SYNTHETIC_FIXTURES = {
     Path("tests/fixtures/SHEN.xlsx"): "ef01246f37139f2abf5fbdf606df0ef1397273e9ddee302daa57018f1dc0a1c7",
     Path("tests/fixtures/WU.xlsx"): "d0ea353307d80b57e9d2bf4b6c816c25ad7b9055cf54d8d4331c21810811caf6",
     Path("tests/fixtures/AUG.xlsx"): "1d7c88d5d4802bef971ddf98786879b36d0cc0dbc27f57a6c8d51e94fa3d6192",
+    Path("tests/fixtures/ZESONG.xlsx"): "aeae37f10be4623727ba3d10955edf460ca84aac1c2ca90952eb9010cd0f149d",
 }
 SECRET_PATTERNS = {
     "OpenAI-style key": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),

@@ -49,7 +49,13 @@ class IdentityResolver:
             allowed_methods=("GET",),
         )))
 
-    def enrich(self, build: UniverseBuildResult, *, refresh: bool = False) -> UniverseBuildResult:
+    def enrich(
+        self,
+        build: UniverseBuildResult,
+        *,
+        refresh: bool = False,
+        retry_missing: bool = False,
+    ) -> UniverseBuildResult:
         cached = self._load_cache()
         cached_identities = {
             symbol: EntityIdentity(**payload)
@@ -60,7 +66,10 @@ class IdentityResolver:
             self._save_cache(identities)
         else:
             missing = [item for item in build.records if not cached_identities.get(item.symbol) or not cached_identities[item.symbol].identifier]
-            identities = self.resolve(missing, initial=cached_identities) if missing else cached_identities
+            identities = (
+                self.resolve(missing, initial=cached_identities)
+                if missing and retry_missing else cached_identities
+            )
         build.records = [
             replace(
                 item,
@@ -77,8 +86,14 @@ class IdentityResolver:
         *,
         initial: dict[str, EntityIdentity] | None = None,
     ) -> dict[str, EntityIdentity]:
-        sec = self._sec_map()
-        exchange = self._exchange_map()
+        try:
+            sec = self._sec_map()
+        except Exception:
+            sec = {}
+        try:
+            exchange = self._exchange_map()
+        except Exception:
+            exchange = {}
         resolved: dict[str, EntityIdentity] = dict(initial or {})
         for item in records:
             listing_start = self._earliest_local_date(item.market, item.symbol)

@@ -21,6 +21,7 @@ portfolios/
 !tests/fixtures/SHEN.xlsx
 !tests/fixtures/WU.xlsx
 !tests/fixtures/AUG.xlsx
+!tests/fixtures/ZESONG.xlsx
 
 # Caches and generated files
 __pycache__/

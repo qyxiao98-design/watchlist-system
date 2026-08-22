@@ -1,6 +1,6 @@
-schema_version: "1.1"
-config_version: "2026-08-20.2"
-effective_date: "2026-08-20"
+schema_version: "1.2"
+config_version: "2026-08-22.1"
+effective_date: "2026-08-22"
 
 input_directory:
   environment_variable: WATCHLIST_INPUT_DIR
@@ -20,12 +20,35 @@ files:
     path: WU.xlsx
     parser: wu_plain
     watcher: WU
+  ZESONG:
+    path: ZESONG.xlsx
+    path_environment_variable: WATCHLIST_ZESONG_FILE
+    parser: zesong_watchlist
+    watcher: ZESONG
+
+manual_entries:
+  XIAO:
+    source_file: decision_record_005
+    rows:
+      - {source_value: SMH, name: VanEck Semiconductor ETF, resolution_type: INFERRED, note: "Default decision: track SMH ETF only; do not expand constituents."}
+      - {source_value: GE, name: GE Aerospace, resolution_type: INFERRED, note: "Default decision: GE means GE Aerospace; GEV/GEHC require a later user decision."}
+      - {source_value: COIN, name: Coinbase Global, resolution_type: HUMAN_DECIDED, note: "Add XIAO watcher to existing T8 stock."}
+      - {source_value: MSTR, name: Strategy Inc., resolution_type: HUMAN_DECIDED, note: "Add XIAO watcher to existing T8 stock."}
+      - {source_value: CRCL, name: Circle Internet Group, resolution_type: HUMAN_DECIDED, note: "Add XIAO watcher to existing T8 stock."}
+      - {source_value: AAPL, name: Apple Inc., resolution_type: HUMAN_DECIDED, note: "Add XIAO watcher to existing stock."}
+      - {source_value: MSFT, name: Microsoft Corporation, resolution_type: HUMAN_DECIDED, note: "Add XIAO watcher to existing stock."}
+      - {source_value: BTC-USD, name: Bitcoin, resolution_type: HUMAN_DECIDED, note: "Crypto reference input for T8; never stock-scored."}
+
+non_tradable_watch:
+  - {name: SpaceX, symbol: null, watcher: XIAO, status: non_tradable_watch, scoring_eligible: false, decision: HUMAN_DECIDED, note: "Private company; news tracking only. No substitute ticker inferred."}
 
 membership:
   source: human_approved_import
-  watcher_order: [AUG, SHEN, WU]
+  watcher_order: [AUG, SHEN, WU, ZESONG, XIAO]
   proposed_aug_baseline: {entries: 61, overlaps: 9, unique: 52}
   approved_baseline: {total: 143, stocks: 131, etfs: 6, indices: 5, futures: 1}
+  part3_r2_confirmed: {total: 194, stocks: 182, etfs: 6, indices: 5, futures: 1}
+  part3_r3_proposed: {total: 200, stocks: 186, etfs: 7, indices: 5, futures: 1, crypto: 1}
   prior_stage_zero_baseline: {total: 145, stocks: 135}
   additions_require: GATE-0
   removals_require_preview: true
@@ -34,8 +57,8 @@ membership:
 
 normalization:
   preserve_source_value: true
-  canonical_markets: [CN, HK, US, INDEX, FUTURE]
-  canonical_asset_types: [STOCK, ETF, INDEX, FUTURES]
+  canonical_markets: [CN, HK, US, INDEX, FUTURE, CRYPTO]
+  canonical_asset_types: [STOCK, ETF, INDEX, FUTURES, CRYPTO]
   duplicate_policy: merge_with_diagnostic
   invalid_symbol_status: SYMBOL_INVALID
   rules:
@@ -52,7 +75,8 @@ normalization:
     399006.SZ: 399006.SZ
     N225.GI: ^N225
   futures_symbols: [LC.GFE]
-  etf_symbols: [SQQQ, 513120.SH, NVD, CANE, HARD, 7709.HK]
+  etf_symbols: [SQQQ, 513120.SH, NVD, CANE, HARD, 7709.HK, SMH]
+  crypto_symbols: [BTC-USD]
   risk_warning_symbols: [600243.SH, 002055.SZ]
 
 symbol_resolutions:

@@ -383,9 +383,9 @@ class Warehouse:
     ) -> int:
         if not isinstance(value, Value):
             raise TypeError("warehouse facts must be Value objects; bare scalars are forbidden")
-        if value.source == "AUG_excel":
+        if value.source in {"AUG_excel", "watchlist_excel"}:
             raise ValueError(
-                "AUG imported valuation is T3 comparison data and cannot enter fact_values"
+                "imported watchlist snapshots are T3 comparison data and cannot enter fact_values"
             )
         if used_on is not None and disclosure_date is not None and used_on < disclosure_date:
             raise ValueError("PIT violation: fact used before its actual disclosure date")

@@ -40,7 +40,22 @@ class UniverseInputRow:
     source_value: str
     name: str
     snapshot_price: float | None = None
+    snapshot_currency: str | None = None
     imported_valuation: ImportedValuationInput | None = None
+    resolution_type: str | None = None
+    resolution_note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ImportedPriceSnapshot:
+    symbol: str
+    watcher: str
+    source_file: str
+    row_number: int
+    current_price: float | None
+    currency: str | None
+    source: str = "watchlist_excel"
+    tier: str = "T3"
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +118,8 @@ class UniverseBuildResult:
     dual_listing_candidates: list[dict[str, Any]] = field(default_factory=list)
     identity_warnings: list[dict[str, Any]] = field(default_factory=list)
     imported_valuation_snapshots: list[ImportedValuationSnapshot] = field(default_factory=list)
+    imported_price_snapshots: list[ImportedPriceSnapshot] = field(default_factory=list)
+    non_tradable_watch: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def asset_type_counts(self) -> dict[str, int]:
@@ -127,6 +144,10 @@ class UniverseBuildResult:
             "imported_valuation_snapshots": [
                 asdict(item) for item in self.imported_valuation_snapshots
             ],
+            "imported_price_snapshots": [
+                asdict(item) for item in self.imported_price_snapshots
+            ],
+            "non_tradable_watch": self.non_tradable_watch,
             "asset_type_counts": self.asset_type_counts,
             "total": len(self.records),
         }
@@ -249,6 +270,46 @@ def parse_wu_plain(path: Path, watcher: str) -> list[UniverseInputRow]:
     return rows
 
 
+def _price_with_currency(value: Any) -> tuple[float | None, str | None]:
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return None, None
+    text = str(value).strip().upper()
+    if not text:
+        return None, None
+    match = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\s*([A-Z]{2,4})?", text)
+    if not match:
+        return None, None
+    currency = match.group(2)
+    if currency == "HK":
+        currency = "HKD"
+    return float(match.group(1)), currency
+
+
+def parse_zesong_watchlist(path: Path, watcher: str) -> list[UniverseInputRow]:
+    """Parse ZESONG's compact name/code/price worksheet."""
+
+    frame = _read_excel(path)
+    required = {"名称", "股票代码", "现价"}
+    if not required.issubset({str(item).strip() for item in frame.columns}):
+        raise ValueError(f"{path.name} is not a ZESONG watchlist export")
+    rows: list[UniverseInputRow] = []
+    for index, item in frame.iterrows():
+        source_value = _raw_code(item.get("股票代码"))
+        if not source_value:
+            continue
+        snapshot_price, snapshot_currency = _price_with_currency(item.get("现价"))
+        rows.append(UniverseInputRow(
+            watcher=watcher,
+            source_file=path.name,
+            row_number=index + 2,
+            source_value=source_value,
+            name=str(item.get("名称") or "").strip(),
+            snapshot_price=snapshot_price,
+            snapshot_currency=snapshot_currency,
+        ))
+    return rows
+
+
 def _optional_number(value: Any) -> float | None:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return None
@@ -345,7 +406,7 @@ class UniverseBuilder:
         environment_variable = file_config.get("path_environment_variable")
         configured_path = (
             os.environ.get(str(environment_variable))
-            if environment_variable and not self.explicit_input_dir else None
+            if environment_variable else None
         ) or str(file_config["path"])
         path = Path(configured_path).expanduser()
         return path if path.is_absolute() else self.input_dir / path
@@ -360,6 +421,7 @@ class UniverseBuilder:
                     "aug_valuation": parse_aug_valuation,
                     "shen_wind": parse_shen_wind,
                     "wu_plain": parse_wu_plain,
+                    "zesong_watchlist": parse_zesong_watchlist,
                 }[file_config["parser"]]
                 rows = parser(path, str(file_config["watcher"]))
                 if not rows:
@@ -383,6 +445,21 @@ class UniverseBuilder:
                     "error": f"{type(exc).__name__}: {exc}",
                 })
 
+        for watcher, manual_config in self.config.get("manual_entries", {}).items():
+            for index, item in enumerate(manual_config.get("rows", ()), start=1):
+                input_rows.append(UniverseInputRow(
+                    watcher=str(watcher),
+                    source_file=str(manual_config["source_file"]),
+                    row_number=index,
+                    source_value=str(item["source_value"]),
+                    name=str(item["name"]),
+                    resolution_type=item.get("resolution_type"),
+                    resolution_note=item.get("note"),
+                ))
+        result.non_tradable_watch = [
+            dict(item) for item in self.config.get("non_tradable_watch", ())
+        ]
+
         grouped: dict[str, list[tuple[UniverseInputRow, dict[str, Any]]]] = {}
         source_seen: set[tuple[str, str]] = set()
         for row in input_rows:
@@ -391,6 +468,19 @@ class UniverseBuilder:
             except ValueError as exc:
                 result.invalid_rows.append({**asdict(row), "error": str(exc)})
                 continue
+            if row.resolution_type:
+                resolution = {
+                    **resolution,
+                    "resolution_type": row.resolution_type,
+                    "note": row.resolution_note or "manual universe decision",
+                }
+            if resolution.get("resolution_type") == "INFERRED":
+                result.inferred_items.append({
+                    "watcher": row.watcher,
+                    "source_value": row.source_value,
+                    "resolved_to": canonical,
+                    **resolution,
+                })
             archive = self.config.get("symbol_resolutions", {}).get("archived", {}).get(canonical)
             if archive:
                 result.archived_hits.append({
@@ -409,6 +499,15 @@ class UniverseBuilder:
                     source="AUG_excel",
                     tier="T3",
                     **asdict(row.imported_valuation),
+                ))
+            if row.watcher == "ZESONG":
+                result.imported_price_snapshots.append(ImportedPriceSnapshot(
+                    symbol=canonical,
+                    watcher=row.watcher,
+                    source_file=row.source_file,
+                    row_number=row.row_number,
+                    current_price=row.snapshot_price,
+                    currency=row.snapshot_currency,
                 ))
             key = (row.watcher, canonical)
             if key in source_seen:
@@ -473,11 +572,19 @@ class UniverseBuilder:
             if symbol in active_symbols
         ]
         aliases = self.config.get("symbol_resolutions", {}).get("aliases", {})
-        result.inferred_items = [
+        configured_inferences = [
             {"source_value": source, "resolved_to": item["resolved_to"], **item}
             for source, item in aliases.items()
             if item.get("resolution_type") == "INFERRED" and item["resolved_to"] in active_symbols
         ]
+        seen_inferences = {
+            (item.get("source_value"), item.get("resolved_to"))
+            for item in result.inferred_items
+        }
+        result.inferred_items.extend(
+            item for item in configured_inferences
+            if (item.get("source_value"), item.get("resolved_to")) not in seen_inferences
+        )
         result.dual_listing_hits, result.dual_listing_candidates = self._dual_listing_results(active_symbols)
         return result
 
@@ -494,8 +601,19 @@ class UniverseBuilder:
             if not head.isdigit():
                 raise ValueError(f"invalid HK code: {raw}")
             return (head.lstrip("0") or "0").zfill(4) + ".HK", {}
+        if re.fullmatch(r"HK\d{1,5}", value):
+            head = value[2:]
+            return (head.lstrip("0") or "0").zfill(4) + ".HK", {}
         if re.fullmatch(r"\d{1,5}", value):
             return value.zfill(int(self.config["normalization"]["rules"]["hk_zero_pad_width"])) + ".HK", {}
+        if re.fullmatch(r"\d{6}", value):
+            exchange = "SH" if value.startswith(("5", "6")) else "SZ" if value.startswith(("0", "3")) else None
+            if exchange is None:
+                raise ValueError(f"cannot infer A-share exchange: {raw}")
+            return f"{value}.{exchange}", {
+                "resolution_type": "INFERRED",
+                "note": f"A-share exchange inferred from first digit: {value[0]}→{exchange}",
+            }
         if re.fullmatch(r"\d{6}\.(SH|SZ|BJ)", value):
             return value, {}
         if re.fullmatch(r"[A-Z0-9]+\.(GI|GFE)", value):
@@ -505,6 +623,8 @@ class UniverseBuilder:
         raise ValueError(f"cannot normalize symbol: {raw}")
 
     def _market(self, symbol: str) -> str:
+        if symbol in self.config["normalization"].get("crypto_symbols", []):
+            return "CRYPTO"
         if symbol.endswith(".HK"):
             return "HK"
         if symbol.endswith((".SH", ".SZ", ".BJ")):
@@ -517,6 +637,8 @@ class UniverseBuilder:
 
     def _asset_type(self, symbol: str) -> str:
         normalization = self.config["normalization"]
+        if symbol in normalization.get("crypto_symbols", []):
+            return "CRYPTO"
         if symbol in normalization.get("index_symbols", {}):
             return "INDEX"
         if symbol in normalization.get("futures_symbols", []):
@@ -529,7 +651,7 @@ class UniverseBuilder:
         mapped = self.config["normalization"].get("index_symbols", {}).get(symbol)
         if mapped:
             return mapped
-        if market in {"HK", "US"}:
+        if market in {"HK", "US", "CRYPTO"}:
             return symbol
         return None
 

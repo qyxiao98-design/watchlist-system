@@ -16,7 +16,7 @@ from src.ingest.warehouse import Warehouse
 
 def run() -> dict[str, int]:
     build = UniverseBuilder().build()
-    enriched = IdentityResolver().enrich(build, refresh=False)
+    enriched = IdentityResolver().enrich(build, refresh=False, retry_missing=True)
     corrected = Warehouse().reconcile_reference_identities(
         enriched.records, corrected_at=datetime.now(timezone.utc)
     )

@@ -53,6 +53,9 @@ def test_c1_snapshot_reproduces_part2_accepted_coverage(monkeypatch):
     if not all(path.is_file() for path in required_inputs):
         pytest.skip("private approved-universe inputs unavailable")
     monkeypatch.setenv("WATCHLIST_AUG_FILE", str(required_inputs[2]))
+    monkeypatch.setenv(
+        "WATCHLIST_ZESONG_FILE", str(Path("tests/fixtures/ZESONG.xlsx").resolve())
+    )
     payload = build_c1_snapshot(
         Path("."), input_dir=required_inputs[0].parent,
     )

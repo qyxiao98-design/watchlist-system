@@ -61,9 +61,11 @@ def test_synthetic_excel_inputs_cover_supported_symbol_formats():
     result = fixture_builder().build()
     records = {item.symbol: item for item in result.records}
 
-    assert len(result.records) == 19
-    assert result.asset_type_counts == {"ETF": 2, "FUTURES": 1, "INDEX": 2, "STOCK": 14}
-    assert records["MSFT"].source_values == ("MSFT.O",)
+    assert len(result.records) == 31
+    assert result.asset_type_counts == {
+        "CRYPTO": 1, "ETF": 3, "FUTURES": 1, "INDEX": 2, "STOCK": 24,
+    }
+    assert records["MSFT"].source_values == ("MSFT.O", "MSFT")
     assert records["0700.HK"].source_values == ("700",)
     assert records["000001.SH"].asset_type == "INDEX"
     assert records["LC.GFE"].asset_type == "FUTURES"
@@ -73,6 +75,7 @@ def test_synthetic_excel_inputs_cover_supported_symbol_formats():
     assert records["OVERLAP"].watcher_label == "AUG / SHEN / WU"
     assert records["0100.HK"].watchers == ("AUG",)
     assert len(result.imported_valuation_snapshots) == 5
+    assert len(result.imported_price_snapshots) == 7
     loss = next(item for item in result.imported_valuation_snapshots if item.symbol == "0100.HK")
     assert loss.pe_ttm is None
     assert loss.financial_basis == "Yahoo TTM口径"
@@ -89,8 +92,10 @@ def test_live_actual_excel_union_matches_approved_baseline():
             "Private watchlist inputs unavailable; set WATCHLIST_INPUT_DIR. "
             + "; ".join(f"{item['label']}: {item['error']}" for item in unreadable)
         )
-    assert len(result.records) == 194
-    assert result.asset_type_counts == {"ETF": 6, "FUTURES": 1, "INDEX": 5, "STOCK": 182}
+    assert len(result.records) == 200
+    assert result.asset_type_counts == {
+        "CRYPTO": 1, "ETF": 7, "FUTURES": 1, "INDEX": 5, "STOCK": 186,
+    }
     assert result.conflicts == []
     records = {item.symbol: item for item in result.records}
     assert "LAZR" not in records
@@ -98,19 +103,25 @@ def test_live_actual_excel_union_matches_approved_baseline():
     assert [(item["watcher"], item["symbol"]) for item in result.duplicates] == [("WU", "SIRI")]
     overlaps = {item.symbol: item.watcher_label for item in result.records if len(item.watchers) > 1}
     assert overlaps == {
-        "0700.HK": "AUG / SHEN", "9988.HK": "AUG / SHEN",
+        "513120.SH": "SHEN / ZESONG", "002475.SZ": "SHEN / ZESONG",
         "300308.SZ": "AUG / SHEN", "300750.SZ": "AUG / SHEN",
-        "AAPL": "AUG / SHEN", "GOOGL": "AUG / SHEN", "MSFT": "AUG / SHEN",
+        "603667.SH": "AUG / ZESONG", "0700.HK": "AUG / SHEN",
+        "1086.HK": "SHEN / WU", "2259.HK": "SHEN / ZESONG",
+        "6996.HK": "SHEN / WU", "9988.HK": "AUG / SHEN",
+        "AAPL": "AUG / SHEN / XIAO", "COIN": "SHEN / WU / XIAO",
+        "CRCL": "WU / XIAO", "GOOGL": "AUG / SHEN",
+        "MSFT": "AUG / SHEN / XIAO", "MSTR": "WU / XIAO",
         "TSLA": "AUG / SHEN", "MU": "AUG / WU", "PLTR": "AUG / WU",
-        "1086.HK": "SHEN / WU", "6996.HK": "SHEN / WU", "COIN": "SHEN / WU",
     }
 
 
 def test_missing_input_files_are_reported_explicitly(tmp_path):
     result = UniverseBuilder(input_dir=tmp_path).build()
 
-    assert result.records == []
-    assert len(result.file_summaries) == 3
+    assert {item.symbol for item in result.records} == {
+        "AAPL", "BTC-USD", "COIN", "CRCL", "GE", "MSFT", "MSTR", "SMH",
+    }
+    assert len(result.file_summaries) == 4
     assert all(not item["readable"] for item in result.file_summaries)
     assert all("FileNotFoundError" in item["error"] for item in result.file_summaries)
 
@@ -165,7 +176,9 @@ def test_gate0_conflict_remains_blocked_even_after_confirmation(tmp_path):
 
 def test_human_decided_aliases_and_archived_items_stay_visible():
     result = fixture_builder().build()
-    assert result.inferred_items == []
+    assert {item["source_value"] for item in result.inferred_items} == {
+        "513120", "002475", "603667", "600362", "002653", "000603", "SMH", "GE",
+    }
     records = {item.symbol: item for item in result.records}
     assert records["ET"].resolution_type == "HUMAN_DECIDED"
     assert records["LCID"].resolution_type == "HUMAN_DECIDED"

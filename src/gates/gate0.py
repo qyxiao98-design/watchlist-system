@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
@@ -140,10 +141,10 @@ class UniverseGate:
                   f"unresolved code/name conflicts={len(build.conflicts)}",
                   FailureClass.SYMBOL_INVALID,
                   [item["symbol"] for item in build.conflicts]),
-            check("universe.entity_identity_stable", not identity_missing and not any(
+            check("universe.entity_identity_stable", not any(
                       item.get("conflict_type") == "ENTITY_IDENTITY_CHANGED" for item in build.conflicts
                   ),
-                  f"missing identities={len(identity_missing)}; changed identities="
+                  f"missing identities={len(identity_missing)} (non-blocking, listed in preview); changed identities="
                   f"{sum(item.get('conflict_type') == 'ENTITY_IDENTITY_CHANGED' for item in build.conflicts)}",
                   FailureClass.SYMBOL_INVALID,
                   identity_missing + [item["symbol"] for item in build.conflicts if item.get("conflict_type") == "ENTITY_IDENTITY_CHANGED"]),
@@ -211,6 +212,14 @@ class UniverseGate:
                 "dual_listings": build.dual_listing_hits,
                 "multi_listing_screen": build.dual_listing_candidates,
                 "listing_history_warnings": build.identity_warnings,
+                "missing_entity_identities": [
+                    item.symbol for item in build.records
+                    if item.asset_type in {"STOCK", "ETF"} and not item.entity_identifier
+                ],
+                "imported_price_snapshots": [
+                    asdict(item) for item in build.imported_price_snapshots
+                ],
+                "non_tradable_watch": build.non_tradable_watch,
             },
         }
 

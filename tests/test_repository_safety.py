@@ -23,6 +23,7 @@ def test_guard_allows_only_named_synthetic_excel_fixtures():
     assert inspect("tests/fixtures/SHEN.xlsx", Path("tests/fixtures/SHEN.xlsx").read_bytes()) == []
     assert inspect("tests/fixtures/WU.xlsx", Path("tests/fixtures/WU.xlsx").read_bytes()) == []
     assert inspect("tests/fixtures/AUG.xlsx", Path("tests/fixtures/AUG.xlsx").read_bytes()) == []
+    assert inspect("tests/fixtures/ZESONG.xlsx", Path("tests/fixtures/ZESONG.xlsx").read_bytes()) == []
     assert inspect("tests/fixtures/private.xlsx", "")
     assert "synthetic fixture checksum mismatch" in inspect(
         "tests/fixtures/SHEN.xlsx", b"not the approved synthetic workbook"
@@ -36,6 +37,7 @@ def test_gitignore_keeps_private_excel_blocked_but_allows_named_fixtures():
     assert "!tests/fixtures/SHEN.xlsx" in content
     assert "!tests/fixtures/WU.xlsx" in content
     assert "!tests/fixtures/AUG.xlsx" in content
+    assert "!tests/fixtures/ZESONG.xlsx" in content
 
 
 def test_env_example_with_empty_placeholders_is_allowed():

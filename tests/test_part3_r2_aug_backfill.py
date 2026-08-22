@@ -61,7 +61,7 @@ def test_incremental_target_selection_excludes_every_existing_watcher_overlap():
     targets = select_aug_only(result.records)
 
     assert [item.symbol for item in targets] == [
-        "300308.SZ", "688498.SH", "0100.HK", "AAPL",
+        "300308.SZ", "688498.SH", "0100.HK",
     ]
     assert "OVERLAP" not in {item.symbol for item in targets}
 
