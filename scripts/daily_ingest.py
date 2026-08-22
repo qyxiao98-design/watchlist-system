@@ -23,6 +23,7 @@ def run() -> dict[str, object]:
     warehouse = Warehouse()
     router = Router()
     rows = warehouse.active_symbols()
+    data_status = {row["symbol"]: row.get("data_status") for row in rows}
     successes = failures = 0
     for market in ("CN", "HK", "US", "INDEX", "FUTURE"):
         symbols = [row["symbol"] for row in rows if row["market"] == market]
@@ -46,6 +47,13 @@ def run() -> dict[str, object]:
         for symbol, value in disclosure.items():
             if value is not None:
                 warehouse.persist_value(symbol, "actual_disclosure_date", value)
+                if data_status.get(symbol) == "PENDING_BACKFILL":
+                    warehouse.mark_data_status(
+                        symbol,
+                        "DATA_AVAILABLE",
+                        reason=None,
+                        updated_at=datetime.now(timezone.utc),
+                    )
         if market == "HK":
             hkex = router.adapters["hkexnews"]
             for row in [item for item in rows if item["market"] == "HK" and item["asset_type"] == "STOCK"]:

@@ -27,7 +27,9 @@ from src.gates.gate2 import MethodologyGate
 from src.gates.gate3 import ScoringGate
 from src.ingest.universe import UniverseBuilder
 from src.score.engine import FactorInput, ScoreEngine
+from src.score.coverage import calculate_d12
 from src.score.router import RoutingFacts, TemplateRouter
+from src.ingest.warehouse import Warehouse
 
 
 AS_OF = date(2026, 8, 20)
@@ -35,11 +37,15 @@ FETCHED = datetime(2026, 8, 20, 23, 59, tzinfo=timezone.utc)
 
 
 def main() -> int:
+    global AS_OF, FETCHED
     parser = argparse.ArgumentParser()
     parser.add_argument("--input-dir", type=Path, default=Path.home() / "Desktop")
     parser.add_argument("--aug-file", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "results/part3")
+    parser.add_argument("--as-of", type=date.fromisoformat, default=AS_OF)
     args = parser.parse_args()
+    AS_OF = args.as_of
+    FETCHED = datetime.now(timezone.utc)
     universe = UniverseBuilder(
         input_dir=args.input_dir,
         file_overrides={"AUG": args.aug_file} if args.aug_file else None,
@@ -75,8 +81,26 @@ def main() -> int:
     gate2 = MethodologyGate().run(method_spec_records(), executed_at=FETCHED)
     gate3 = ScoringGate().run(ledgers, executed_at=FETCHED)
     ah = _ah_checks()
-    stock_ledgers = [item for item in ledgers if item.scoring_eligible]
-    stock_count = sum(item.asset_type == "STOCK" for item in universe.records)
+    stock_symbols = {
+        item.symbol for item in universe.records if item.asset_type == "STOCK"
+    }
+    stock_ledgers = [item for item in ledgers if item.symbol in stock_symbols]
+    scored_symbols = {
+        item.symbol for item in stock_ledgers if item.final_score.value is not None
+    }
+    pending_symbols = set(Warehouse().pending_backfill_symbols())
+    negative_profit_symbols = _negative_profit_symbols() & stock_symbols
+    insufficient_history_symbols = {
+        item.symbol for item in stock_ledgers
+        if item.final_score.value is None
+    } - pending_symbols - negative_profit_symbols
+    d12 = calculate_d12(
+        stock_symbols=stock_symbols,
+        scored_symbols=scored_symbols,
+        pending_symbols=pending_symbols,
+        negative_profit_symbols=negative_profit_symbols,
+        insufficient_history_symbols=insufficient_history_symbols,
+    )
     sampled = stock_ledgers[:20]
     summary = {
         "as_of": AS_OF.isoformat(),
@@ -99,10 +123,8 @@ def main() -> int:
             "null_scores_no_inference": sum(item.final_score.value is None for item in ledgers),
             "sampled_drilldown": len(sampled),
             "sampled_drilldown_intact": sum(all(row.drill_down_intact for row in item.rows) for item in sampled),
-            "numeric_stock_ratio_pct": round(
-                sum(item.final_score.value is not None for item in stock_ledgers) / stock_count * 100,
-                2,
-            ) if stock_count else 0.0,
+            "numeric_stock_ratio_pct": d12.full_ratio_pct,
+            "d12": d12.to_dict(),
         },
         "gate2": gate2.to_dict(),
         "gate3": gate3.to_dict(),
@@ -144,11 +166,16 @@ def _available_inputs(
                 result.sample_size, result.annotation or "",
             )
     if "flow.turnover_20d.v1" in active and not as_of_frame.empty:
-        amount = pd.to_numeric(as_of_frame.get("amount_raw"), errors="coerce")
-        if amount is None or amount.notna().sum() < 20:
+        amount_source = (
+            as_of_frame["amount_raw"]
+            if "amount_raw" in as_of_frame
+            else pd.Series(index=as_of_frame.index, dtype=float)
+        )
+        amount = pd.to_numeric(amount_source, errors="coerce")
+        if amount.notna().sum() < 20:
             amount = (
-                pd.to_numeric(as_of_frame.get("close_raw"), errors="coerce")
-                * pd.to_numeric(as_of_frame.get("volume_raw"), errors="coerce")
+                pd.to_numeric(as_of_frame["close_raw"], errors="coerce")
+                * pd.to_numeric(as_of_frame["volume_raw"], errors="coerce")
             )
         valid = amount.dropna()
         turnover = float(valid.iloc[-20:].mean()) if len(valid) >= 20 else None
@@ -228,7 +255,34 @@ def _valuation_facts() -> dict[str, dict[str, float | None]]:
             "ps": _finite(row["ps_ttm_selfbuilt"]),
             "roe": _finite(row["roe_selfbuilt"]),
         }
+    augmented = ROOT / "data/part3_r2/selfbuilt_valuation.csv"
+    if augmented.is_file():
+        for row in pd.read_csv(augmented).to_dict("records"):
+            output[str(row["ticker"])] = {
+                "pe": _finite(row["pe_ttm_selfbuilt"]),
+                "pb": _finite(row["pb_selfbuilt"]),
+                "ps": _finite(row["ps_ttm_selfbuilt"]),
+                "roe": _finite(row["roe_selfbuilt"]),
+            }
     return output
+
+
+def _negative_profit_symbols() -> set[str]:
+    symbols: set[str] = set()
+    paths = [
+        ROOT / "phase0_zero_cost/results_v2/global_current_selfbuilt_valuation.csv",
+        ROOT / "data/part3_r2/selfbuilt_valuation.csv",
+    ]
+    for path in paths:
+        if not path.is_file():
+            continue
+        frame = pd.read_csv(path)
+        ticker_column = "ticker"
+        if ticker_column not in frame or "net_income_ttm" not in frame:
+            continue
+        income = pd.to_numeric(frame["net_income_ttm"], errors="coerce")
+        symbols.update(frame.loc[income <= 0, ticker_column].astype(str))
+    return symbols
 
 
 def _metric_key(factor_id: str) -> str | None:

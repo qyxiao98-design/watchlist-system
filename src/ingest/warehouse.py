@@ -56,6 +56,9 @@ class Warehouse:
                     entity_identifier TEXT,
                     listing_start_date TEXT,
                     risk_flags_json TEXT NOT NULL,
+                    data_status TEXT NOT NULL DEFAULT 'DATA_AVAILABLE',
+                    data_status_reason TEXT,
+                    data_status_updated_at TEXT,
                     updated_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS disclosure_dates (
@@ -203,10 +206,27 @@ class Warehouse:
                     confirmed_at TEXT NOT NULL,
                     record_count INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS identity_corrections (
+                    correction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    symbol TEXT NOT NULL,
+                    previous_identifier TEXT,
+                    corrected_identifier TEXT NOT NULL,
+                    previous_listing_start_date TEXT,
+                    corrected_listing_start_date TEXT,
+                    reason TEXT NOT NULL,
+                    corrected_at TEXT NOT NULL,
+                    UNIQUE(symbol, previous_identifier, corrected_identifier)
+                );
                 """
             )
             self._ensure_column(connection, "symbols", "entity_identifier", "TEXT")
             self._ensure_column(connection, "symbols", "listing_start_date", "TEXT")
+            self._ensure_column(
+                connection, "symbols", "data_status",
+                "TEXT NOT NULL DEFAULT 'DATA_AVAILABLE'",
+            )
+            self._ensure_column(connection, "symbols", "data_status_reason", "TEXT")
+            self._ensure_column(connection, "symbols", "data_status_updated_at", "TEXT")
             self._ensure_column(connection, "archived_symbols", "entity_identifier", "TEXT")
             self._ensure_column(connection, "archived_symbols", "listing_start_date", "TEXT")
 
@@ -580,6 +600,96 @@ class Warehouse:
                 "SELECT * FROM symbols WHERE status = 'ACTIVE' ORDER BY symbol"
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def mark_data_status(
+        self,
+        symbol: str,
+        data_status: str,
+        *,
+        reason: str | None,
+        updated_at: datetime,
+    ) -> None:
+        """Record data availability without changing universe membership."""
+
+        if data_status not in {"DATA_AVAILABLE", "PENDING_BACKFILL"}:
+            raise ValueError(f"unsupported data status: {data_status}")
+        if updated_at.tzinfo is None:
+            raise ValueError("updated_at must be timezone-aware")
+        if data_status == "PENDING_BACKFILL" and not reason:
+            raise ValueError("pending backfill requires a reason")
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE symbols
+                SET data_status=?, data_status_reason=?, data_status_updated_at=?
+                WHERE symbol=? AND status='ACTIVE'
+                """,
+                (data_status, reason, updated_at.isoformat(), symbol),
+            )
+            if cursor.rowcount != 1:
+                raise KeyError(f"active symbol not found: {symbol}")
+
+    def pending_backfill_symbols(self) -> list[str]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT symbol FROM symbols
+                WHERE status='ACTIVE' AND data_status='PENDING_BACKFILL'
+                ORDER BY symbol
+                """
+            ).fetchall()
+        return [str(row["symbol"]) for row in rows]
+
+    def reconcile_reference_identities(
+        self,
+        records: Iterable[UniverseRecord],
+        *,
+        corrected_at: datetime,
+    ) -> list[str]:
+        """Repair legacy stock identities assigned to configured reference assets."""
+
+        if corrected_at.tzinfo is None:
+            raise ValueError("corrected_at must be timezone-aware")
+        corrected: list[str] = []
+        with self.connect() as connection:
+            for item in records:
+                if item.asset_type not in {"INDEX", "FUTURES"}:
+                    continue
+                expected = f"REFERENCE:{item.symbol}"
+                row = connection.execute(
+                    "SELECT * FROM symbols WHERE symbol=? AND status='ACTIVE'",
+                    (item.symbol,),
+                ).fetchone()
+                if row is None or row["entity_identifier"] == expected:
+                    continue
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO identity_corrections(
+                        symbol,previous_identifier,corrected_identifier,
+                        previous_listing_start_date,corrected_listing_start_date,
+                        reason,corrected_at
+                    ) VALUES (?,?,?,?,?,?,?)
+                    """,
+                    (
+                        item.symbol, row["entity_identifier"], expected,
+                        row["listing_start_date"], item.listing_start_date,
+                        "legacy stock identity assigned to configured reference asset",
+                        corrected_at.isoformat(),
+                    ),
+                )
+                connection.execute(
+                    """
+                    UPDATE symbols
+                    SET entity_identifier=?, listing_start_date=?, updated_at=?
+                    WHERE symbol=?
+                    """,
+                    (
+                        expected, item.listing_start_date,
+                        corrected_at.isoformat(), item.symbol,
+                    ),
+                )
+                corrected.append(item.symbol)
+        return corrected
 
     def append_price_row(
         self,
