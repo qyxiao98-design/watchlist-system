@@ -1,18 +1,17 @@
 schema_version: "1.0"
-template_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+template_version: "2026-08-22.1"
+effective_date: "2026-08-22"
 template_id: T10
 industry: 消费与零售
 industry_key: consumer_retail
 inherits: _base.yaml
 status: active
 market_weights:
-  US: {valuation: 0.2941, growth: 0.2941, quality: 0.2353, technical: 0.1176, risk: 0.0589}
-  HK: {valuation: 0.2941, growth: 0.2941, quality: 0.2353, technical: 0.1176, risk: 0.0589}
+  US: {valuation: 0.25, growth: 0.25, quality: 0.20, expectation_gap: 0.15, technical: 0.10, risk: 0.05}
+  HK: {valuation: 0.25, growth: 0.25, quality: 0.20, expectation_gap: 0.15, technical: 0.10, risk: 0.05}
   CN: {valuation: 0.25, growth: 0.25, quality: 0.20, technical: 0.20, risk: 0.10}
-factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, valuation.ps_percentile.v1, quality.gross_margin_trend.v1, quality.fcf_conversion.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
+factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, valuation.ps_percentile.v1, quality.gross_margin_trend.v1, quality.fcf_conversion.v1, earnings.expectation_gap.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
 disabled_factors: {}
-pending_part4: {expectation_gap: true, redistribution: proportional}
 subprofiles:
   T10A_brand_consumer:
     name: 品牌消费

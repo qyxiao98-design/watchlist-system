@@ -1,0 +1,27 @@
+schema_version: "1.0"
+config_version: "2026-08-22.1"
+effective_date: "2026-08-22"
+
+market_versions:
+  US: {with_consensus: 完整, without_consensus: 降级}
+  HK: {with_consensus: 完整, without_consensus: 降级}
+  CN: {with_consensus: 降级, without_consensus: 降级}
+
+beat_engine:
+  in_line_tolerance_pct: 0.0
+  zero_estimate_absolute_tolerance: 0.0
+  method: earnings.actual_vs_consensus.v1
+
+quadrant:
+  price_flat_tolerance_pct: 0.0
+
+factor:
+  factor_id: earnings.expectation_gap.v1
+  category: expectation_gap
+  metric: profit
+  eligible_markets: [US, HK]
+  required_market_version: 完整
+
+timeline:
+  prepare_days_before: 7
+  post_release_days: 3

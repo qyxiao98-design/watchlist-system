@@ -19,4 +19,4 @@
 
 T2 必须保留 `T2A_biotech_preprofit` 与 `T2B_pharma_profitable` 两档；T10 必须保留 `T10A_brand_consumer` 与 `T10B_agriculture_cyclical` 两档。
 
-Part 3 已将十类模板切换为 `active`：类别权重按 CN/HK/US 分市场配置，类内因子等权，禁用因子必须保留理由。Part 4 的预期差、DCF/SOTP 仍未实现，其预留权重按配置比例重分配。任何分类、命名或字段语义变更，都必须先进入阶段自检报告的“主动声明”并经过人工确认。
+Part 3 已将十类模板切换为 `active`：类别权重按 CN/HK/US 分市场配置，类内因子等权，禁用因子必须保留理由。Part 4A 已仅对具备一致预期基准的美股和部分港股启用 `earnings.expectation_gap.v1`；A 股权重保持 0，降级版数据不进入评分。DCF/SOTP 仍未实现。任何分类、命名或字段语义变更，都必须先进入阶段自检报告的“主动声明”并经过人工确认。

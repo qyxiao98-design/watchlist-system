@@ -1,6 +1,6 @@
 schema_version: "1.0"
-config_version: "2026-08-20.1"
-effective_date: "2026-08-20"
+config_version: "2026-08-22.1"
+effective_date: "2026-08-22"
 
 # Stage 0 fallback evidence verified on 2026-08-15:
 # - akshare_sina_us: 6/6 US symbols succeeded.
@@ -52,6 +52,9 @@ routes:
     on_all_fail: MARK_PENDING
   hk_disclosure_date: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
   hk_earnings_calendar: {primary: {source: hkexnews, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
+  hk_earnings_release: {primary: {source: hkexnews, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
+  hk_earnings_consensus: {primary: {source: finnhub, tier: T3}, fallback: [], on_all_fail: DEGRADE_NO_BEAT}
+  hk_guidance_text: {primary: {source: hkexnews, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
   us_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [{source: akshare_sina_us, tier: T3}], on_all_fail: MARK_PENDING}
   us_daily_bars:
     primary: {source: yahoo_chart, tier: T3}
@@ -66,7 +69,11 @@ routes:
     on_all_fail: MARK_PENDING
   us_disclosure_date: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
   us_earnings_calendar: {primary: {source: company_ir, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}
-  us_eps_actual_vs_estimate: {primary: {source: company_disclosure, tier: T2}, fallback: [{source: finnhub, tier: T3}], on_all_fail: MARK_PENDING}
+  us_earnings_release: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
+  us_earnings_consensus: {primary: {source: finnhub, tier: T3}, fallback: [], on_all_fail: DEGRADE_NO_BEAT}
+  us_guidance_text: {primary: {source: sec_edgar, tier: T1}, fallback: [{source: company_ir, tier: T2}], on_all_fail: MARK_PENDING}
+  cn_earnings_release: {primary: {source: cninfo, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
+  cn_guidance_text: {primary: {source: cninfo, tier: T1}, fallback: [], on_all_fail: MARK_PENDING}
   index_current_price: {primary: {source: yahoo_chart, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
   index_daily_bars: {primary: {source: yahoo_chart, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}
   future_current_price: {primary: {source: akshare, tier: T3}, fallback: [], on_all_fail: MARK_PENDING}

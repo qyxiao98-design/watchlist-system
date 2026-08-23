@@ -15,3 +15,6 @@ __all__ = [
     "CheckResult", "ContractField", "Gate", "GateAction", "GateCheck",
     "GateContract", "GateReportWriter", "GateResult",
 ]
+from src.gates.gate4 import EarningsAssumptionGate
+
+__all__ = ["EarningsAssumptionGate"]

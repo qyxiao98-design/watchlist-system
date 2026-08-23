@@ -74,7 +74,14 @@ gates:
     location: L4_valuation
     on_failure: BLOCK
     requires_human: true
-    checks: []
+    checks:
+      - {name: earnings.number_traceable, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.beat_by_rule_not_ai, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.no_baseline_no_beat, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.market_tier_labeled, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.ai_draft_flagged, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.pit_respected, failure_class: CHECK_ERROR, action: BLOCK}
+      - {name: earnings.guidance_human_confirmed, failure_class: NOT_TESTED, action: DEGRADE}
   GATE-5:
     name: decision_gate
     version: "1.0"

@@ -1,17 +1,16 @@
 schema_version: "1.0"
-template_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+template_version: "2026-08-22.1"
+effective_date: "2026-08-22"
 template_id: T1
 industry: 半导体与电子硬件
 industry_key: semiconductor_electronics
 inherits: _base.yaml
 status: active
 market_weights:
-  US: {valuation: 0.2667, quality: 0.2667, cycle: 0.2666, technical: 0.1333, flow: 0.0667}
-  HK: {valuation: 0.2778, quality: 0.2222, cycle: 0.2222, technical: 0.0889, flow: 0.1333, risk: 0.0556}
+  US: {valuation: 0.20, quality: 0.20, cycle: 0.20, expectation_gap: 0.25, technical: 0.08, flow: 0.02, risk: 0.05}
+  HK: {valuation: 0.25, quality: 0.20, cycle: 0.20, expectation_gap: 0.10, technical: 0.08, flow: 0.12, risk: 0.05}
   CN: {valuation: 0.20, quality: 0.15, cycle: 0.25, technical: 0.12, flow: 0.18, risk: 0.10}
-factors: [valuation.pb_percentile.v1, valuation.ps_percentile.v1, quality.gross_margin_trend.v1, quality.fcf_conversion.v1, technical.residual_momentum.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
+factors: [valuation.pb_percentile.v1, valuation.ps_percentile.v1, quality.gross_margin_trend.v1, quality.fcf_conversion.v1, earnings.expectation_gap.v1, technical.residual_momentum.v1, technical.relative_strength_30d.v1, flow.turnover_20d.v1]
 disabled_factors:
   valuation.peg.v1: "cycle-top distortion"
   valuation.pe_percentile_10y.v1: "CN valuation regime shift; use configurable 3Y window"
-pending_part4: {expectation_gap: true, redistribution: proportional}

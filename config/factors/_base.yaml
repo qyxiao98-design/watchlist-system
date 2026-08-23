@@ -41,6 +41,18 @@ factors:
       - {min_inclusive: 40, max_inclusive: 60, score: 80, basis: "Part3-r2 2.3: Rule of 40 40-60"}
       - {min_inclusive: 20, max_exclusive: 40, score: 50, basis: "Part3-r2 2.3: Rule of 40 20-40"}
       - {max_exclusive: 20, score: 20, basis: "Part3-r2 2.3: Rule of 40 below 20"}
+  earnings.expectation_gap.v1:
+    category: expectation_gap
+    direction: higher_is_better
+    scoring_method: threshold_band
+    market_versions: [完整]
+    eligible_markets: [US, HK]
+    bands:
+      - {min_inclusive: 10.0, score: 100, basis: "Part 4A working band: consensus surprise >= 10%"}
+      - {min_exclusive: 0.0, max_exclusive: 10.0, score: 75, basis: "Part 4A working band: consensus surprise between 0% and 10%"}
+      - {min_inclusive: 0.0, max_inclusive: 0.0, score: 50, basis: "Part 4A working band: actual equals consensus"}
+      - {min_exclusive: -10.0, max_exclusive: 0.0, score: 25, basis: "Part 4A working band: consensus surprise between -10% and 0%"}
+      - {max_inclusive: -10.0, score: 0, basis: "Part 4A working band: consensus surprise <= -10%"}
   technical.momentum_12_1.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
   technical.residual_momentum.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}
   technical.relative_strength_30d.v1: {category: technical, direction: higher_is_better, scoring_method: time_series_percentile, window_years: 3, minimum_observations: 250, exclude_negative: false}

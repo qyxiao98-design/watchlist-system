@@ -1,18 +1,17 @@
 schema_version: "1.0"
-template_version: "2026-08-16.1"
-effective_date: "2026-08-16"
+template_version: "2026-08-22.1"
+effective_date: "2026-08-22"
 template_id: T2
 industry: 生物科技与制药
 industry_key: biotech_pharma
 inherits: _base.yaml
 status: active
 market_weights:
-  US: {valuation: 0.3125, quality: 0.25, pipeline: 0.25, technical: 0.125, risk: 0.0625}
-  HK: {valuation: 0.3333, quality: 0.2222, pipeline: 0.2222, technical: 0.1667, risk: 0.0556}
+  US: {valuation: 0.25, quality: 0.20, pipeline: 0.20, expectation_gap: 0.20, technical: 0.10, risk: 0.05}
+  HK: {valuation: 0.30, quality: 0.20, pipeline: 0.20, expectation_gap: 0.10, technical: 0.15, risk: 0.05}
   CN: {valuation: 0.25, quality: 0.20, pipeline: 0.20, technical: 0.25, risk: 0.10}
-factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, quality.roe_ttm.v2, quality.fcf_conversion.v1, technical.relative_strength_30d.v1]
+factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, quality.roe_ttm.v2, quality.fcf_conversion.v1, earnings.expectation_gap.v1, technical.relative_strength_30d.v1]
 disabled_factors: {}
-pending_part4: {expectation_gap: true, redistribution: proportional}
 subprofiles:
   T2A_biotech_preprofit:
     name: 未盈利生物科技
@@ -32,5 +31,5 @@ subprofiles:
   T2B_pharma_profitable:
     name: 已盈利制药
     status: active
-    factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, quality.roe_ttm.v2, quality.fcf_conversion.v1, technical.relative_strength_30d.v1]
+    factors: [valuation.pe_percentile.v1, valuation.pb_percentile.v1, quality.roe_ttm.v2, quality.fcf_conversion.v1, earnings.expectation_gap.v1, technical.relative_strength_30d.v1]
     disabled_factors: {}

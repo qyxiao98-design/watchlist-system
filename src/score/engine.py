@@ -26,6 +26,7 @@ class FactorInput:
     reference_percentile: Value | None = None
     reference_pool: str | None = None
     reference_sample_size: int | None = None
+    market_version: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,24 @@ class ScoreEngine:
             reasons = "; ".join(f"{item}: {disabled[item]}" for item in called_disabled)
             raise DisabledFactorError(f"disabled factor called for {template_id}: {reasons}")
 
+        weights = _market_weights(template, template_id, market)
+        expectation_inputs = [
+            row for row in factor_rows if row.factor_id == "earnings.expectation_gap.v1"
+        ]
+        if expectation_inputs and (market == "CN" or "expectation_gap" not in weights):
+            raise DisabledFactorError(
+                f"earnings expectation gap is not score-eligible for {template_id}/{market}"
+            )
+        invalid_expectation = [
+            row
+            for row in expectation_inputs
+            if row.category != "expectation_gap" or row.market_version != "完整"
+        ]
+        if invalid_expectation:
+            raise DisabledFactorError(
+                "earnings expectation gap requires category=expectation_gap and market_version=完整"
+            )
+
         evaluated: list[tuple[FactorInput, Mapping, float | None, str, str]] = []
         for item in factor_rows:
             catalog = self.base["factors"].get(item.factor_id)
@@ -90,7 +109,6 @@ class ScoreEngine:
             )
             evaluated.append((item, catalog, score_number, method_label, method_note))
 
-        weights = _market_weights(template, template_id, market)
         minimum_coverage = float(self.scoring["category_coverage"]["minimum_for_weight"])
         grouped = {
             category: [row for row in evaluated if row[0].category == category]
