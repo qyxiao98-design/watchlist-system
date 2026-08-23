@@ -1,0 +1,12 @@
+{
+  "name": "投研观察池",
+  "short_name": "投研",
+  "description": "受保护的只读投研观察与证据下钻",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#101820",
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

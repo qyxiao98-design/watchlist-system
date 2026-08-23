@@ -1,3 +1,12 @@
-# Web Skeleton
+# Watchlist Research Web
 
-React, Vite, responsive layout, and PWA support are fixed architectural choices. Part 1 intentionally contains no interface or business behavior. The implementation begins only after the API contracts are accepted in later parts.
+React/Vite read-only client for Part 5A. It contains no watchlist, portfolio, or
+research data; every screen loads authenticated API responses at runtime.
+
+```bash
+pnpm install
+pnpm build
+```
+
+The production build is served by `src.api.app` and remains behind the same
+authentication middleware as the API.

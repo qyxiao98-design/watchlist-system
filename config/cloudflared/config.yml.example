@@ -1,0 +1,9 @@
+# Public hostname and Access policy are configured in Cloudflare Zero Trust.
+# The tunnel token stays in .env and is passed to cloudflared tunnel run.
+ingress:
+  - hostname: research.example.com
+    service: http://127.0.0.1:8000
+    originRequest:
+      noTLSVerify: false
+      connectTimeout: 10s
+  - service: http_status:404
